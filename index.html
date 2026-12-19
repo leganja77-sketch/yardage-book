@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>야디지북 메이커</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{--g:#0e3b2c;--g2:#185a43;--acc:#ffd23f;--paper:#fbfaf5;--line:rgba(255,255,255,.16)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:grid;grid-template-columns:370px 1fr;font:15px/1.5 'Noto Sans KR',system-ui,sans-serif;color:#fff;background:var(--g)}
+#panel{background:var(--g);overflow:auto;padding:18px 18px 40px;display:flex;flex-direction:column;gap:16px}
+#map{height:100%;background:#1d2a22}
+h1{margin:0;font-size:24px;line-height:1.1;font-weight:900;letter-spacing:-.5px}
+h1 small{display:block;font-size:13px;font-weight:400;color:#bcd6c9;margin-top:4px;letter-spacing:0}
+h2{margin:0 0 8px;font-size:13px;font-weight:500;color:#bcd6c9}
+section{border-top:1px solid var(--line);padding-top:14px}
+input,select,textarea,button{font:inherit;font-size:16px}
+input,select,textarea{width:100%;background:#fff;color:#10231b;border:0;border-radius:8px;padding:9px 11px;min-height:44px}
+textarea{min-height:96px;resize:vertical}
+button{cursor:pointer;border:0;border-radius:8px;min-height:44px;padding:0 12px;background:var(--g2);color:#fff}
+button:hover{filter:brightness(1.15)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.lbl2{display:block;font-size:13px;color:#bcd6c9;margin-bottom:4px}
+#holes{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+#holes button{min-height:38px;padding:0;font-weight:700;font-size:14px;background:rgba(255,255,255,.08)}
+#holes button.done{background:var(--g2);box-shadow:inset 0 -3px 0 var(--acc)}
+#holes button.on{background:var(--acc);color:#10231b}
+#tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#tools button.on{background:var(--acc);color:#10231b;font-weight:700}
+#tools i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+#hint{font-size:13px;color:var(--acc);min-height:20px;margin:8px 0 0}
+.big{font-size:30px;font-weight:900;line-height:1}
+#items{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+#items li{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.06);border-radius:6px;padding:2px 2px 2px 10px;font-size:14px}
+#items button{min-height:34px;background:transparent;color:#ffb3b3}
+#results{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+#results button{width:100%;text-align:left;font-size:13px;line-height:1.35;padding:8px 10px;background:rgba(255,255,255,.08)}
+.primary{background:var(--acc);color:#10231b;font-weight:700}
+#out{display:none;gap:8px}#out.show{display:flex}
+#status{font-size:13px;color:#bcd6c9}
+#prog{position:fixed;inset:auto 16px 16px auto;background:#10231b;color:#fff;padding:12px 16px;border-radius:10px;display:none;box-shadow:0 6px 24px rgba(0,0,0,.4);z-index:2000}
+#prog b{display:block;height:6px;background:var(--acc);border-radius:3px;margin-top:8px;width:0;transition:width .2s}
+.pin{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font:700 12px 'Noto Sans KR',sans-serif;border:2px solid #10231b;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.pin.tee{background:#fff;color:#10231b}.pin.green{background:#e53935;color:#fff}.pin.tg{background:var(--acc);color:#10231b;width:22px;height:22px}
+.lbl{position:absolute;transform:translate(-50%,-50%);background:rgba(10,20,15,.82);color:#fff;padding:1px 7px;border-radius:4px;font:600 12px 'Noto Sans KR',sans-serif;white-space:nowrap}
+.ov{position:fixed;inset:0;z-index:1500;background:var(--g);overflow:auto;display:none}
+.ov.show{display:block}
+.wrap{max-width:720px;margin:0 auto;padding:28px 18px 60px}
+#home h1{font-size:clamp(30px,7vw,46px);color:var(--acc)}
+#home h1 small{font-size:16px;margin-top:10px}
+#cq{margin:22px 0 10px;font-size:18px;min-height:52px}
+#clist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#clist button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:rgba(255,255,255,.07);padding:10px 14px;min-height:56px}
+#clist em{font-style:normal;font-size:12px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap;background:var(--acc);color:#10231b}
+#clist em.no{background:rgba(255,255,255,.12);color:#bcd6c9;font-weight:400}
+.note{font-size:13px;color:#bcd6c9}
+#viewer .bar{position:sticky;top:0;background:var(--g);display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;z-index:2}
+#viewer .bar button{flex:1 1 140px}
+#pages{display:flex;flex-direction:column;align-items:center;gap:14px}
+#pages img{width:100%;max-width:440px;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.35);background:#fff}
+#msg{background:rgba(255,255,255,.08);border-radius:10px;padding:14px;margin:14px 0;display:none}
+@media(max-width:820px){body{grid-template-columns:1fr;grid-template-rows:52vh auto;height:auto}#map{height:52vh;grid-row:1}#panel{grid-row:2;overflow:visible}}
+@media(prefers-reduced-motion:reduce){#prog b{transition:none}}
+</style>
+</head>
+<body>
+<div id="home" class="ov show"><div class="wrap">
+  <h1>야디지북 메이커<small>골프장을 고르면 10×15cm 야디지북 PDF가 자동으로 만들어집니다</small></h1>
+  <input id="cq" type="search" placeholder="골프장 이름 검색 (예: 우정힐스)" autocomplete="off" aria-label="골프장 이름 검색">
+  <div id="msg"></div>
+  <ul id="clist"></ul>
+  <p class="note" id="cinfo"></p>
+  <p class="note"><button id="resume" style="display:none;margin-bottom:8px">이전에 만들던 코스 이어서 편집</button></p>
+  <p class="note">홀 데이터 © OpenStreetMap contributors · 위성사진 © Esri</p>
+</div></div>
+<div id="viewer" class="ov"><div class="wrap">
+  <div class="bar"><button id="vDl" class="primary">PDF 저장</button><button id="vShare">휴대폰에 공유</button><button id="vEdit">지도에서 수정</button><button id="vHome">다른 골프장</button></div>
+  <p class="note" id="vInfo"></p>
+  <div id="pages"></div>
+</div></div>
+<aside id="panel">
+  <h1>야디지북 메이커<small>지도에서 홀을 고치거나 직접 그린 뒤 PDF로 만드세요</small></h1>
+  <button id="goHome">← 골프장 다시 선택</button>
+
+  <section>
+    <label class="lbl2" for="courseName">골프장 이름</label>
+    <input id="courseName" placeholder="예: 그린밸리 CC 동코스">
+    <label class="lbl2" for="q" style="margin-top:10px">지도에서 골프장 찾기</label>
+    <div class="row"><input id="q" placeholder="골프장 이름 또는 위도,경도"><button id="qBtn" style="flex:0 0 64px">검색</button></div>
+    <ul id="results"></ul>
+  </section>
+
+  <section>
+    <div class="row" style="align-items:center;margin-bottom:8px"><h2 style="margin:0">홀 선택</h2>
+      <select id="holeCount" style="flex:0 0 110px;min-height:36px;padding:4px 8px"><option value="9">9홀</option><option value="18">18홀</option><option value="27">27홀</option><option value="36">36홀</option></select></div>
+    <div id="holes"></div>
+  </section>
+
+  <section>
+    <div class="row" style="align-items:end">
+      <div><div class="lbl2" id="holeTitle">1번 홀</div><div class="big" id="dist">–</div></div>
+      <div style="flex:0 0 80px"><label class="lbl2" for="par">파</label><select id="par"><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+      <div style="flex:0 0 80px"><label class="lbl2" for="hcp">핸디캡</label><input id="hcp" inputmode="numeric"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>그리기 도구</h2>
+    <div id="tools"></div>
+    <p id="hint"></p>
+    <div class="row" style="margin-top:6px"><button id="finishBtn">도형 완료</button><button id="undoBtn">되돌리기</button><button id="fitBtn">홀 맞춤</button></div>
+    <ul id="items"></ul>
+  </section>
+
+  <section>
+    <label class="lbl2" for="notes">공략 메모 (PDF 하단에 인쇄)</label>
+    <textarea id="notes" placeholder="예: 티샷은 왼쪽 벙커 오른쪽 끝을 겨냥. 그린은 뒤에서 앞으로 빠름."></textarea>
+  </section>
+
+  <section>
+    <h2>야디지북 설정</h2>
+    <div class="row">
+      <div><label class="lbl2" for="unit">단위</label><select id="unit"><option value="m">미터</option><option value="yd">야드</option></select></div>
+      <div><label class="lbl2" for="page">판형</label><select id="page"><option value="yb">야디지북 10×15cm</option><option value="phone">휴대폰 화면 9:16</option></select></div>
+    </div>
+    <label class="lbl2" for="arcs" style="margin-top:10px">그린까지 거리 호(arc)</label>
+    <input id="arcs" placeholder="100,150,200">
+    <label class="lbl2" for="tick" style="margin-top:10px">페어웨이 잔여거리 눈금 간격</label>
+    <select id="tick"><option value="0">표시 안 함</option><option value="10">10</option><option value="25">25</option><option value="50">50</option></select>
+  </section>
+
+  <section>
+    <button id="pdfBtn" class="primary" style="width:100%">야디지북 PDF 만들기</button>
+    <div id="out" style="margin-top:8px"><button id="dlBtn">PDF 저장</button><button id="shareBtn">휴대폰에 공유</button></div>
+    <p id="status"></p>
+    <div class="row"><button id="saveJson">코스 데이터 저장</button><button id="loadBtn">불러오기</button></div>
+    <input type="file" id="loadJson" accept="application/json,.json" hidden>
+  </section>
+</aside>
+<main id="map"></main>
+<div id="prog"><span id="progT">PDF 만드는 중…</span><b id="progB"></b></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const KEY='yardage-book-v1';
+const TILE='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const blankHole=n=>({no:n,par:4,hcp:'',tee:null,green:null,targets:[],hazards:[],notes:''});
+const HZ={
+  bunker:{label:'벙커',sw:'#f3dfa2',fill:'rgba(245,226,160,.55)',stroke:'#e7c96a'},
+  water:{label:'워터',sw:'#3aa0ff',fill:'rgba(40,140,255,.45)',stroke:'#6cc0ff'},
+  ob:{label:'OB 라인',sw:'#ffffff',fill:null,stroke:'#ffffff',dash:[12,9]},
+  tree:{label:'나무·러프',sw:'#2f7d32',fill:'rgba(30,90,35,.45)',stroke:'#6fbf73'},
+  fairway:{label:'페어웨이',sw:'#9be07a',fill:'rgba(150,230,110,.10)',stroke:'rgba(200,255,170,.75)',thin:true}
+};
+const TOOLS=[['tee','티 박스','#fff'],['green','그린 중앙','#e53935'],['target','공략 지점','#ffd23f'],['bunker','벙커'],['water','워터'],['ob','OB 라인'],['tree','나무·러프'],['measure','거리 측정','#9ad']];
+const HINT={tee:'티잉 그라운드를 클릭하세요',green:'그린 중앙을 클릭하세요',target:'티샷 낙하지점·레이업 지점을 순서대로 클릭하세요',measure:'아무 곳이나 클릭하면 티·그린까지 거리가 표시됩니다'};
+const PAGES={yb:{mm:[100,150],px:[1181,1772]},phone:{mm:[90,160],px:[1080,1920]}};
+
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(course))}catch(e){}}
+let course=Object.assign({name:'',center:[36.5,127.8],zoom:7,unit:'m',arcs:'100,150,200',tick:'25',page:'yb',holes:Array.from({length:18},(_,i)=>blankHole(i+1))},load()||{});
+let cur=0,tool=null,draft=null,measure=null,pdfBlob=null;
+const hist=[];
+
+/* ---------- geo ---------- */
+const rad=d=>d*Math.PI/180;
+function dist(a,b){const dLat=rad(b[0]-a[0]),dLng=rad(b[1]-a[1]);const h=Math.sin(dLat/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dLng/2)**2;return 2*6371008.8*Math.asin(Math.sqrt(h))}
+const YD=1.09361;
+const num=m=>Math.round(course.unit==='yd'?m*YD:m);
+const uName=()=>course.unit==='yd'?'yd':'m';
+const fmt=m=>num(m)+uName();
+const toM=v=>course.unit==='yd'?v/YD:v;
+const arcList=()=>course.arcs.split(/[,\s]+/).map(Number).filter(v=>v>0).map(v=>[v,toM(v)]);
+const path=h=>[h.tee,...h.targets,h.green].filter(Boolean);
+function holeLen(h){if(!h.tee||!h.green)return 0;const p=path(h);let s=0;for(let i=1;i<p.length;i++)s+=dist(p[i-1],p[i]);return s}
+function wpx(p,z){const s=256*2**z,sl=Math.sin(rad(p[0]));return[(p[1]+180)/360*s,(0.5-Math.log((1+sl)/(1-sl))/(4*Math.PI))*s]}
+const fix=ll=>[+ll.lat.toFixed(7),+ll.lng.toFixed(7)];
+
+/* ---------- map ---------- */
+const map=L.map('map',{maxZoom:20}).setView(course.center,course.zoom);
+L.tileLayer(TILE+'{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:18,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}).addTo(map);
+const layer=L.layerGroup().addTo(map);
+map.on('moveend',()=>{const c=map.getCenter();course.center=[c.lat,c.lng];course.zoom=map.getZoom();save()});
+
+function snap(){hist.push({i:cur,h:JSON.stringify(course.holes[cur])});if(hist.length>150)hist.shift()}
+function undo(){
+  if(draft&&draft.pts.length){draft.pts.pop();if(!draft.pts.length)draft=null;render();return}
+  const s=hist.pop();if(!s)return;course.holes[s.i]=JSON.parse(s.h);cur=s.i;save();render();
+}
+function finish(){
+  if(!draft)return true;
+  const need=draft.type==='ob'?2:3;
+  if(draft.pts.length<need){hint(`${HZ[draft.type].label}: 점을 ${need}개 이상 찍어주세요`);return false}
+  snap();course.holes[cur].hazards.push(draft);draft=null;save();render();return true;
+}
+function setTool(t){
+  if(draft&&!finish())draft=null;
+  tool=tool===t?null:t;measure=tool==='measure'?measure:null;
+  map.getContainer().style.cursor=tool?'crosshair':'';
+  tool?map.doubleClickZoom.disable():map.doubleClickZoom.enable();
+  hint(tool?(HINT[tool]||`${HZ[tool].label} 테두리를 따라 클릭한 뒤 [도형 완료] 또는 Enter`):'');
+  render();
+}
+function hint(t){$('hint').textContent=t}
+
+map.on('click',e=>{
+  const p=fix(e.latlng),h=course.holes[cur];
+  if(tool==='tee'){snap();h.tee=p;save();setTool(h.green?null:'green');return}
+  if(tool==='green'){snap();h.green=p;save();setTool(null);return}
+  if(tool==='target'){snap();h.targets.push(p);sortTargets(h)}
+  else if(HZ[tool]){if(!draft)draft={type:tool,pts:[]};draft.pts.push(p)}
+  else if(tool==='measure')measure=p;
+  else return;
+  save();render();
+});
+function sortTargets(h){if(h.tee)h.targets.sort((a,b)=>dist(h.tee,a)-dist(h.tee,b))}
+
+function mk(p,cls,txt,size,onMove){
+  const m=L.marker(p,{icon:L.divIcon({className:'',html:`<div class="pin ${cls}">${txt}</div>`,iconSize:[size,size],iconAnchor:[size/2,size/2]}),draggable:true,keyboard:false}).addTo(layer);
+  m.on('dragend',e=>{snap();onMove(fix(e.target.getLatLng()));save();render()});
+  return m;
+}
+function label(p,t){L.marker(p,{icon:L.divIcon({className:'',html:`<span class="lbl">${esc(t)}</span>`,iconSize:[0,0]}),interactive:false}).addTo(layer)}
+const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+
+function drawHz(z,isDraft){
+  const st=HZ[z.type],o={color:st.stroke,weight:3,dashArray:st.dash?st.dash.join(' '):isDraft?'6 6':null,interactive:false};
+  if(st.fill&&z.pts.length>2)L.polygon(z.pts,{...o,fillColor:st.sw,fillOpacity:.4}).addTo(layer);
+  else L.polyline(z.pts,o).addTo(layer);
+  if(isDraft)z.pts.forEach(p=>L.circleMarker(p,{radius:4,color:'#fff',weight:2,fillOpacity:1,interactive:false}).addTo(layer));
+}
+
+function render(){
+  layer.clearLayers();const h=course.holes[cur];
+  course.holes.forEach((o,i)=>{if(i!==cur&&o.tee&&o.green){L.polyline(path(o),{color:'#fff',weight:1.5,opacity:.4,dashArray:'3 5',interactive:false}).addTo(layer);label(o.green,o.no+'H')}});
+  h.hazards.forEach(z=>drawHz(z,false));
+  if(draft)drawHz(draft,true);
+  if(h.green)arcList().forEach(([v,m])=>L.circle(h.green,{radius:m,color:'#fff',weight:1,opacity:.7,dashArray:'4 6',fill:false,interactive:false}).addTo(layer));
+  const p=path(h);
+  if(p.length>1){
+    L.polyline(p,{color:'#ffd23f',weight:3,interactive:false}).addTo(layer);
+    for(let i=1;i<p.length;i++)label(mid(p[i-1],p[i]),fmt(dist(p[i-1],p[i])));
+  }
+  h.targets.forEach((t,i)=>{const m=mk(t,'tg',i+1,22,v=>{h.targets[i]=v;sortTargets(h)});m.on('contextmenu',()=>{snap();h.targets.splice(i,1);save();render()})});
+  if(h.tee)mk(h.tee,'tee','T',28,v=>h.tee=v);
+  if(h.green)mk(h.green,'green','G',28,v=>h.green=v);
+  if(measure){
+    L.circleMarker(measure,{radius:6,color:'#9ad',weight:3,interactive:false}).addTo(layer);
+    if(h.tee){L.polyline([h.tee,measure],{color:'#9ad',weight:2,dashArray:'5 5',interactive:false}).addTo(layer);label(mid(h.tee,measure),'티 '+fmt(dist(h.tee,measure)))}
+    if(h.green){L.polyline([measure,h.green],{color:'#9ad',weight:2,dashArray:'5 5',interactive:false}).addTo(layer);label(mid(measure,h.green),'그린 '+fmt(dist(measure,h.green)))}
+  }
+  updatePanel();
+}
+
+function updatePanel(){
+  const h=course.holes[cur];
+  $('holes').innerHTML=course.holes.map((o,i)=>`<button data-i="${i}" class="${i===cur?'on':''} ${o.tee&&o.green?'done':''}" aria-label="${esc(o.lab||o.no)}번 홀">${esc(o.lab||o.no)}</button>`).join('');
+  $('holeTitle').textContent=`${h.group?h.group+' ':''}${h.no}번 홀`;
+  $('dist').textContent=h.tee&&h.green?fmt(holeLen(h)):'–';
+  const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
+  set('par',h.par);set('hcp',h.hcp);set('notes',h.notes);set('courseName',course.name);
+  set('unit',course.unit);set('arcs',course.arcs);set('page',course.page);set('tick',course.tick);set('holeCount',course.holes.length);
+  $('tools').innerHTML=TOOLS.map(([k,n,c])=>`<button data-t="${k}" class="${tool===k?'on':''}"><i style="background:${c||HZ[k].sw}"></i>${n}</button>`).join('');
+  const it=[];
+  h.targets.forEach((t,i)=>it.push([`공략 지점 ${i+1}`+(h.tee?` · 티에서 ${fmt(dist(h.tee,t))}`:''),'t'+i]));
+  h.hazards.forEach((z,i)=>it.push([HZ[z.type].label+(h.tee&&z.type!=='ob'?` · ${carry(h,z)}`:''),'h'+i]));
+  $('items').innerHTML=it.map(([t,k])=>`<li><span>${esc(t)}</span><button data-del="${k}" aria-label="삭제">삭제</button></li>`).join('');
+  $('finishBtn').disabled=!draft;
+}
+function carry(h,z){const d=z.pts.map(p=>dist(h.tee,p));return `${num(Math.min(...d))}–${num(Math.max(...d))}${uName()}`}
+function fitHole(){const p=[...path(course.holes[cur]),...course.holes[cur].hazards.flatMap(z=>z.pts)];if(p.length>1)map.fitBounds(L.latLngBounds(p).pad(.2));else if(p.length)map.setView(p[0],17)}
+
+/* ---------- panel events ---------- */
+$('holes').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(draft&&!finish())draft=null;cur=+b.dataset.i;measure=null;render();fitHole()};
+$('tools').onclick=e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.t)};
+$('items').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.del,h=course.holes[cur];snap();(k[0]==='t'?h.targets:h.hazards).splice(+k.slice(1),1);save();render()};
+$('finishBtn').onclick=finish;$('undoBtn').onclick=undo;$('fitBtn').onclick=fitHole;
+$('par').onchange=e=>{course.holes[cur].par=+e.target.value;save()};
+$('hcp').oninput=e=>{course.holes[cur].hcp=e.target.value;save()};
+$('notes').oninput=e=>{course.holes[cur].notes=e.target.value;save()};
+$('courseName').oninput=e=>{course.name=e.target.value;save()};
+for(const k of['unit','arcs','page','tick'])$(k).onchange=e=>{course[k]=e.target.value;save();render()};
+$('holeCount').onchange=e=>{const n=+e.target.value;while(course.holes.length<n)course.holes.push(blankHole(course.holes.length+1));if(course.holes.length>n){if(course.holes.slice(n).some(h=>h.tee)&&!window.__ok){status('뒤쪽 홀에 데이터가 있어 줄이지 않았습니다. 데이터를 먼저 지우세요.');e.target.value=course.holes.length;return}course.holes.length=n}cur=Math.min(cur,n-1);save();render()};
+addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+  if(e.key==='Enter')finish();
+  else if(e.key==='Escape'){draft=null;setTool(null)}
+  else if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}
+});
+
+async function search(){
+  const q=$('q').value.trim();if(!q)return;
+  const m=q.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+  if(m){map.setView([+m[1],+m[2]],17);$('results').innerHTML='';return}
+  $('results').innerHTML='<li>검색 중…</li>';
+  try{
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ko&q='+encodeURIComponent(q));
+    const js=await r.json();
+    $('results').innerHTML=js.length?js.map(o=>`<li><button data-lat="${esc(o.lat)}" data-lon="${esc(o.lon)}">${esc(o.display_name)}</button></li>`).join(''):'<li>결과가 없습니다. 지도를 직접 움직이거나 "위도,경도"를 입력하세요.</li>';
+  }catch(err){$('results').innerHTML='<li>검색에 실패했습니다. 지도를 직접 움직여 찾아주세요.</li>'}
+}
+$('qBtn').onclick=search;$('q').onkeydown=e=>{if(e.key==='Enter')search()};
+$('results').onclick=e=>{const b=e.target.closest('button');if(!b)return;map.flyTo([+b.dataset.lat,+b.dataset.lon],16);$('results').innerHTML=''};
+
+$('saveJson').onclick=()=>download(new Blob([JSON.stringify(course,null,1)],{type:'application/json'}),(course.name||'course')+'.json');
+$('loadBtn').onclick=()=>$('loadJson').click();
+$('loadJson').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.holes))throw 0;course=Object.assign(course,d);cur=0;hist.length=0;save();render();fitHole();status('코스 데이터를 불러왔습니다.')}catch(err){status('올바른 코스 데이터 파일이 아닙니다.')}e.target.value=''};
+function status(t){$('status').textContent=t}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+
+/* ---------- yardage book rendering ---------- */
+const INK='#151a17',PAPER='#fbfaf5',FONT="'Noto Sans KR',sans-serif";
+const tileCache=new Map();
+function tileImg(z,x,y){const k=z+'/'+x+'/'+y;if(!tileCache.has(k))tileCache.set(k,new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=TILE+z+'/'+y+'/'+x+'?blankTile=false'}));return tileCache.get(k)}
+/* 고해상도 사진이 없는 지역은 상위(저해상도) 타일의 해당 부분으로 대체 */
+async function getTile(z,x,y){for(let d=0;d<=5&&z-d>=1;d++){const im=await tileImg(z-d,x>>d,y>>d);if(im){const s=256/2**d;return{im,sx:(x-((x>>d)<<d))*s,sy:(y-((y>>d)<<d))*s,s}}}return null}
+
+/* draw satellite imagery for a rotated view: frame F (screen rect), rotation r, z0 anchor, center q, scale S */
+async function drawImagery(x,F,V){
+  const{r,anchor,qm,S,clip}=V,cr=Math.cos(r),sr=Math.sin(r),cx=F.x+F.w/2,cy=F.y+F.h/2;
+  const z=Math.max(1,Math.min(19,Math.round(Math.log2(S)+.25))),k=2**z;
+  const inv=(sx,sy)=>{const qx=(sx-cx)/S+qm[0],qy=(sy-cy)/S+qm[1];return[(qx*cr+qy*sr+anchor[0])*k/256,(-qx*sr+qy*cr+anchor[1])*k/256]};
+  const cs=[inv(F.x,F.y),inv(F.x+F.w,F.y),inv(F.x,F.y+F.h),inv(F.x+F.w,F.y+F.h)];
+  const X=cs.map(c=>c[0]),Y=cs.map(c=>c[1]);
+  const x0=Math.floor(Math.min(...X)),x1=Math.floor(Math.max(...X)),y0=Math.floor(Math.min(...Y)),y1=Math.floor(Math.max(...Y));
+  const jobs=[];
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)jobs.push(getTile(z,(tx%k+k)%k,ty).then(t=>({t,tx,ty})));
+  const tiles=await Promise.all(jobs);
+  /* 타일을 회전 전에 한 장으로 이어 붙여 경계선이 생기지 않게 한다 */
+  const mos=document.createElement('canvas');mos.width=(x1-x0+1)*256;mos.height=(y1-y0+1)*256;const mx=mos.getContext('2d');
+  mx.fillStyle='#33453a';mx.fillRect(0,0,mos.width,mos.height);
+  for(const{t,tx,ty}of tiles)if(t)mx.drawImage(t.im,t.sx,t.sy,t.s,t.s,(tx-x0)*256,(ty-y0)*256,256,256);
+  x.save();clip();
+  x.translate(cx,cy);x.scale(S,S);x.translate(-qm[0],-qm[1]);x.rotate(r);x.translate(-anchor[0],-anchor[1]);x.scale(1/k,1/k);
+  x.imageSmoothingQuality='high';x.drawImage(mos,x0*256,y0*256);
+  x.restore();
+}
+function view(h,pts,F,padX,padY,minRatio){
+  const t0=wpx(h.tee,0),g0=wpx(h.green,0),a=Math.atan2(g0[1]-t0[1],g0[0]-t0[0]),r=-Math.PI/2-a,cr=Math.cos(r),sr=Math.sin(r);
+  const rot=p=>{const v=wpx(p,0),dx=v[0]-t0[0],dy=v[1]-t0[1];return[dx*cr-dy*sr,dx*sr+dy*cr]};
+  const q=pts.map(rot);let x0=Math.min(...q.map(v=>v[0])),x1=Math.max(...q.map(v=>v[0])),y0=Math.min(...q.map(v=>v[1])),y1=Math.max(...q.map(v=>v[1]));
+  const minw=(y1-y0)*minRatio;if(x1-x0<minw){const m=(x0+x1)/2;x0=m-minw/2;x1=m+minw/2}
+  const S=Math.min((F.w-2*padX)/(x1-x0),(F.h-2*padY)/(y1-y0)),qm=[(x0+x1)/2,(y0+y1)/2],cx=F.x+F.w/2,cy=F.y+F.h/2;
+  return{r,anchor:t0,qm,S,scr:p=>{const v=rot(p);return[cx+(v[0]-qm[0])*S,cy+(v[1]-qm[1])*S]},mp:m=>m*S/(156543.03392*Math.cos(rad(h.green[0])))};
+}
+function tag(x,px,py,text,u,o={}){
+  x.font=`${o.w||700} ${(o.size||30)*u}px ${FONT}`;
+  const tw=x.measureText(text).width,pw=12*u,hgt=(o.size||30)*u*1.35;
+  let bx=o.align==='left'?px:o.align==='right'?px-tw-2*pw:px-tw/2-pw;
+  x.fillStyle=o.bg||'rgba(255,255,255,.94)';rr(x,bx,py-hgt/2,tw+2*pw,hgt,6*u);x.fill();
+  x.fillStyle=o.fg||INK;x.textBaseline='middle';x.fillText(text,bx+pw,py+1*u);x.textBaseline='alphabetic';
+}
+function rr(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()}
+function wrap(x,text,maxW){const out=[];for(const para of text.split('\n')){let line='';for(const ch of para.split(/(\s+)/)){const t=line+ch;if(x.measureText(t).width<=maxW){line=t;continue}if(line.trim())out.push(line.trim());line=ch.trimStart();while(x.measureText(line).width>maxW){let i=line.length;while(i>1&&x.measureText(line.slice(0,i)).width>maxW)i--;out.push(line.slice(0,i));line=line.slice(i)}}out.push(line.trim())}return out}
+function polyPath(x,sp,close){x.beginPath();sp.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));if(close)x.closePath()}
+
+async function renderHole(h,W,H,total){
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),u=W/1080;
+  x.fillStyle=PAPER;x.fillRect(0,0,W,H);
+  const m=46*u,hh=190*u,notes=h.notes.trim();
+  x.font=`400 ${31*u}px ${FONT}`;
+  const nLines=notes?wrap(x,notes,W-2*m-24*u).slice(0,6):[];
+  const fh=notes?(96+nLines.length*44)*u:70*u;
+  const F={x:m,y:hh,w:W-2*m,h:H-hh-fh-m*.6};
+  const len=holeLen(h);
+
+  /* header */
+  x.fillStyle=INK;x.font=`900 ${150*u}px ${FONT}`;x.textBaseline='alphabetic';
+  x.fillText(String(h.no),m-6*u,hh-34*u);const nw=x.measureText(String(h.no)).width;
+  const hx=m+nw+30*u;
+  x.font=`500 ${26*u}px ${FONT}`;x.fillStyle='#5c6b62';x.fillText([course.name,h.group].filter(Boolean).join(' · ').slice(0,40),hx,hh-118*u);
+  x.font=`900 ${58*u}px ${FONT}`;x.fillStyle=INK;x.fillText(`PAR ${h.par}`,hx,hh-56*u);
+  const g3=fb(h);
+  x.font=`700 ${34*u}px ${FONT}`;x.fillText(fmt(len)+(g3?`  F${num(g3[0])} B${num(g3[1])}`:'')+(h.hcp?`  HCP ${h.hcp}`:''),hx,hh-14*u);
+  x.fillStyle=INK;x.fillRect(m,hh-1*u,W-2*m,4*u);
+
+  /* map */
+  const pts=[...path(h),...h.hazards.flatMap(z=>z.pts)];
+  const V=view(h,pts,F,150*u,90*u,.42),{scr,mp}=V;
+  const clip=()=>{x.beginPath();x.rect(F.x,F.y,F.w,F.h);x.clip()};
+  await drawImagery(x,F,{...V,clip});
+  x.save();clip();
+  x.fillStyle='rgba(0,0,0,.1)';x.fillRect(F.x,F.y,F.w,F.h);
+
+  const hzs=[...h.hazards].sort((a,b)=>(b.type==='fairway')-(a.type==='fairway'));
+  for(const z of hzs){
+    const st=HZ[z.type]||HZ.tree,sp=z.pts.map(scr),closed=!!st.fill&&sp.length>2;
+    polyPath(x,sp,closed);if(closed){x.fillStyle=st.fill;x.fill()}
+    x.setLineDash(st.dash?st.dash.map(d=>d*u):[]);x.lineWidth=(st.thin?2:4)*u;x.strokeStyle=st.stroke;x.stroke();x.setLineDash([]);
+    if(z.type==='fairway')continue;
+    if(z.type==='ob'){const p=sp[Math.floor(sp.length/2)];tag(x,p[0],p[1],'OB',u,{size:22,bg:'#fff'});continue}
+    const d=z.pts.map(p=>dist(h.tee,p)),xs=sp.map(p=>p[0]),ys=sp.map(p=>p[1]);
+    const right=Math.max(...xs),left=Math.min(...xs),cy=(Math.min(...ys)+Math.max(...ys))/2,onRight=(right+left)/2>F.x+F.w/2;
+    tag(x,onRight?left-10*u:right+10*u,cy,`${num(Math.min(...d))} / ${num(Math.max(...d))}`,u,{size:24,align:onRight?'right':'left'});
+  }
+
+  if(h.greenPoly){polyPath(x,h.greenPoly.map(scr),true);x.fillStyle='rgba(160,255,140,.18)';x.fill();x.lineWidth=3*u;x.strokeStyle='#fff';x.stroke()}
+  const gs=scr(h.green),ts=scr(h.tee);
+  /* remaining-distance ticks along tee→green line */
+  const tick=+course.tick;
+  if(tick>0){
+    const step=toM(tick),gl=dist(h.tee,h.green),dir=[(ts[0]-gs[0]),(ts[1]-gs[1])],dl=Math.hypot(...dir),ux=dir[0]/dl,uy=dir[1]/dl;
+    for(let k=1;k*step<gl-step*.6;k++){
+      if(k*tick<50&&tick<25)continue;
+      const d=mp(k*step),px=gs[0]+ux*d,py=gs[1]+uy*d,major=(k*tick)%50===0;
+      x.strokeStyle='rgba(255,255,255,.95)';x.lineWidth=(major?3.5:2)*u;x.beginPath();x.moveTo(px-(major?26:14)*u,py);x.lineTo(px+(major?26:14)*u,py);x.stroke();
+      if(major){x.font=`700 ${22*u}px ${FONT}`;x.fillStyle='#fff';x.strokeStyle='rgba(0,0,0,.7)';x.lineWidth=5*u;x.strokeText(k*tick,px+32*u,py+8*u);x.fillText(k*tick,px+32*u,py+8*u)}
+    }
+  }
+  /* arcs from green */
+  for(const[v,mm]of arcList()){
+    const rr2=mp(mm);if(rr2<40*u)continue;const a0=Math.PI/2-.5,a1=Math.PI/2+.5;
+    x.beginPath();x.arc(gs[0],gs[1],rr2,a0,a1);x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=3*u;x.setLineDash([12*u,9*u]);x.stroke();x.setLineDash([]);
+    tag(x,gs[0]+rr2*Math.cos(a1),gs[1]+rr2*Math.sin(a1),String(v),u,{size:22,align:'right',bg:'rgba(21,26,23,.85)',fg:'#fff'});
+  }
+  /* play line */
+  const sp=path(h).map(scr);
+  polyPath(x,sp);x.lineWidth=8*u;x.strokeStyle='rgba(0,0,0,.45)';x.stroke();x.lineWidth=4*u;x.strokeStyle='#ffd23f';x.stroke();
+  let cum=0;
+  h.targets.forEach((t,i)=>{const prev=i?h.targets[i-1]:h.tee;cum+=dist(prev,t);const p=scr(t);
+    x.beginPath();x.arc(p[0],p[1],15*u,0,7);x.fillStyle='#ffd23f';x.fill();x.lineWidth=3*u;x.strokeStyle=INK;x.stroke();
+    tag(x,p[0]+28*u,p[1],`${num(cum)}  ▸ ${num(holeLen(h)-cum)}`,u,{size:26,align:'left'})});
+  x.beginPath();x.arc(ts[0],ts[1],19*u,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=4*u;x.strokeStyle=INK;x.stroke();
+  x.font=`900 ${20*u}px ${FONT}`;x.fillStyle=INK;x.textAlign='center';x.fillText('T',ts[0],ts[1]+7*u);x.textAlign='left';
+  x.strokeStyle=INK;x.lineWidth=4*u;x.beginPath();x.moveTo(gs[0],gs[1]);x.lineTo(gs[0],gs[1]-56*u);x.stroke();
+  x.fillStyle='#e53935';x.beginPath();x.moveTo(gs[0],gs[1]-56*u);x.lineTo(gs[0]+34*u,gs[1]-45*u);x.lineTo(gs[0],gs[1]-34*u);x.closePath();x.fill();
+  x.beginPath();x.arc(gs[0],gs[1],7*u,0,7);x.fillStyle='#fff';x.fill();x.stroke();
+
+  /* north arrow + scale bar */
+  const nx=F.x+F.w-54*u,ny=F.y+60*u,nv=[Math.sin(V.r),-Math.cos(V.r)];
+  x.beginPath();x.arc(nx,ny,32*u,0,7);x.fillStyle='rgba(255,255,255,.92)';x.fill();
+  x.strokeStyle=INK;x.lineWidth=4*u;x.beginPath();x.moveTo(nx-nv[0]*20*u,ny-nv[1]*20*u);x.lineTo(nx+nv[0]*20*u,ny+nv[1]*20*u);x.stroke();
+  x.fillStyle='#e53935';x.beginPath();x.arc(nx+nv[0]*20*u,ny+nv[1]*20*u,6*u,0,7);x.fill();
+  x.font=`900 ${18*u}px ${FONT}`;x.fillStyle=INK;x.textAlign='center';x.fillText('N',nx-nv[0]*4*u+nv[1]*0,ny+6*u);x.textAlign='left';
+  const sb=course.unit==='yd'?50:50,sl=mp(toM(sb)),sx=F.x+24*u,sy=F.y+F.h-30*u;
+  x.fillStyle='rgba(255,255,255,.92)';rr(x,sx-10*u,sy-30*u,sl+90*u,46*u,6*u);x.fill();
+  x.fillStyle=INK;x.fillRect(sx,sy-4*u,sl,6*u);x.fillRect(sx,sy-14*u,3*u,16*u);x.fillRect(sx+sl-3*u,sy-14*u,3*u,16*u);
+  x.font=`700 ${20*u}px ${FONT}`;x.fillText(sb+uName(),sx+sl+10*u,sy+4*u);
+  x.restore();
+
+  /* green detail inset */
+  const ir=118*u,ix=F.x+ir+22*u,iy=F.y+ir+22*u,IF={x:ix-ir,y:iy-ir,w:2*ir,h:2*ir};
+  const gr=22,gpts=[0,90,180,270].map(b=>{const dl=gr/111320;return[h.green[0]+dl*Math.cos(rad(b)),h.green[1]+dl*Math.sin(rad(b))/Math.cos(rad(h.green[0]))]});
+  const GV=view(h,gpts,IF,0,0,1);
+  await drawImagery(x,IF,{...GV,clip:()=>{x.beginPath();x.arc(ix,iy,ir,0,7);x.clip()}});
+  x.save();x.beginPath();x.arc(ix,iy,ir,0,7);x.clip();
+  for(const z of h.hazards){const st=HZ[z.type];if(!st||!st.fill||st.thin)continue;polyPath(x,z.pts.map(GV.scr),true);x.fillStyle=st.fill;x.fill();x.lineWidth=3*u;x.strokeStyle=st.stroke;x.stroke()}
+  if(h.greenPoly){polyPath(x,h.greenPoly.map(GV.scr),true);x.lineWidth=3*u;x.strokeStyle='#fff';x.stroke()}
+  const gc=GV.scr(h.green);x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=2*u;x.setLineDash([6*u,6*u]);
+  for(const d of[10,20]){x.beginPath();x.arc(gc[0],gc[1],GV.mp(d),0,7);x.stroke()}x.setLineDash([]);
+  x.fillStyle='#e53935';x.beginPath();x.arc(gc[0],gc[1],6*u,0,7);x.fill();
+  x.restore();
+  x.beginPath();x.arc(ix,iy,ir,0,7);x.lineWidth=6*u;x.strokeStyle='#fff';x.stroke();x.lineWidth=2*u;x.strokeStyle=INK;x.stroke();
+  tag(x,ix,iy+ir+4*u,g3?`GREEN 깊이 ${num(g3[1]-g3[0])}${uName()}`:'GREEN · 원 10/20m',u,{size:18,bg:INK,fg:'#fff'});
+
+  x.lineWidth=3*u;x.strokeStyle=INK;x.strokeRect(F.x,F.y,F.w,F.h);
+
+  /* notes / footer */
+  let y=F.y+F.h+44*u;
+  if(notes){x.font=`700 ${24*u}px ${FONT}`;x.fillStyle='#5c6b62';x.fillText('공략 메모',m,y);y+=46*u;x.font=`400 ${31*u}px ${FONT}`;x.fillStyle=INK;for(const l of nLines){x.fillText(l,m,y);y+=44*u}}
+  else{x.font=`500 ${22*u}px ${FONT}`;x.fillStyle='#5c6b62';x.fillText(`${h.no} / ${total}`,m,y)}
+  return cv;
+}
+
+function renderCover(W,H,holes){
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),u=W/1080,m=70*u;
+  x.fillStyle='#0e3b2c';x.fillRect(0,0,W,H);
+  x.fillStyle='#ffd23f';x.font=`900 ${84*u}px ${FONT}`;
+  let y=230*u;for(const l of wrap(x,course.name||'골프 코스',W-2*m).slice(0,3)){x.fillText(l,m,y);y+=96*u}
+  x.fillStyle='#fff';x.font=`500 ${38*u}px ${FONT}`;x.fillText('YARDAGE BOOK',m,y+10*u);
+  const d=new Date();x.font=`400 ${26*u}px ${FONT}`;x.fillStyle='#bcd6c9';x.fillText(`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} 제작 · 단위 ${course.unit==='yd'?'야드':'미터'}`,m,y+60*u);
+  /* scorecard table */
+  const top=y+150*u,cols=holes.length>9?2:1,per=Math.ceil(holes.length/cols),cw=(W-2*m-(cols-1)*40*u)/cols,rh=Math.min(64*u,(H-top-200*u)/(per+1));
+  holes.forEach((h,i)=>{const c=Math.floor(i/per),r=i%per,X=m+c*(cw+40*u),Y=top+(r+1)*rh;
+    if(r===0){x.font=`500 ${22*u}px ${FONT}`;x.fillStyle='#bcd6c9';x.fillText('홀',X,top);x.fillText('파',X+cw*.35,top);x.textAlign='right';x.fillText('거리',X+cw,top);x.textAlign='left'}
+    x.fillStyle='rgba(255,255,255,.14)';x.fillRect(X,Y+rh*.28,cw,1.5*u);
+    x.font=`900 ${30*u}px ${FONT}`;x.fillStyle='#ffd23f';x.fillText(h.lab||h.no,X,Y);
+    x.font=`700 ${30*u}px ${FONT}`;x.fillStyle='#fff';x.fillText(h.par+(h.parEst?'*':''),X+cw*.35,Y);x.textAlign='right';x.fillText(fmt(holeLen(h)),X+cw,Y);x.textAlign='left'});
+  const tp=holes.reduce((s,h)=>s+h.par,0),tl=holes.reduce((s,h)=>s+holeLen(h),0);
+  x.font=`900 ${40*u}px ${FONT}`;x.fillStyle='#fff';x.fillText(`PAR ${tp}  ·  ${fmt(tl)}`,m,H-110*u);
+  x.font=`400 ${20*u}px ${FONT}`;x.fillStyle='#8fb3a3';
+  if(holes.some(h=>h.parEst))x.fillText('* 파 정보가 없어 거리로 추정',m,H-160*u);
+  x.fillText('Imagery © Esri, Maxar · Hole data © OpenStreetMap contributors',m,H-60*u);
+  return cv;
+}
+
+function prog(i,n,t){$('prog').style.display=n?'block':'none';$('progT').textContent=t||'';$('progB').style.width=(n?i/n*100:0)+'%'}
+let pages=[];
+async function makePdf(){
+  const holes=course.holes.filter(h=>h.tee&&h.green);
+  if(!holes.length){status('티와 그린이 지정된 홀이 없습니다. 먼저 홀을 그려주세요.');return false}
+  $('pdfBtn').disabled=true;$('out').classList.remove('show');status('');
+  try{
+    const allText=[course.name,...holes.map(h=>h.notes+(h.group||'')),'공략메모홀파거리야드미터제작단위골프코스GREEN원깊이추정정보없어'].join('');
+    await Promise.all([400,500,700,900].map(w=>document.fonts.load(`${w} 30px 'Noto Sans KR'`,allText)));
+    const P=PAGES[course.page]||PAGES.yb,[W,H]=P.px,[mw,mh]=P.mm;
+    const doc=new window.jspdf.jsPDF({unit:'mm',format:[mw,mh],orientation:'portrait',compress:true});
+    prog(0,holes.length+1,'표지 만드는 중…');pages=[];
+    const add=(url,first)=>{if(!first)doc.addPage([mw,mh],'portrait');doc.addImage(url,'JPEG',0,0,mw,mh);pages.push(url)};
+    add(renderCover(W,H,holes).toDataURL('image/jpeg',.88),true);
+    for(let i=0;i<holes.length;i++){
+      prog(i+1,holes.length+1,`${holes[i].lab||holes[i].no}번 홀 그리는 중… (${i+1}/${holes.length})`);
+      add((await renderHole(holes[i],W,H,holes.length)).toDataURL('image/jpeg',.88));
+    }
+    pdfBlob=doc.output('blob');
+    $('out').classList.add('show');
+    const info=`표지 + ${holes.length}개 홀 · ${(pdfBlob.size/1048576).toFixed(1)}MB`;
+    status('완료: '+info);showViewer(info);return true;
+  }catch(err){console.error(err);status('PDF를 만들지 못했습니다: '+(err&&err.message||err));return false}
+  finally{prog(0,0);$('pdfBtn').disabled=false}
+}
+$('pdfBtn').onclick=makePdf;
+const pdfName=()=>(course.name||'yardage-book').replace(/[\\/:*?"<>|]/g,'')+' 야디지북.pdf';
+const savePdf=()=>pdfBlob&&download(pdfBlob,pdfName());
+async function sharePdf(){
+  if(!pdfBlob)return;const f=new File([pdfBlob],pdfName(),{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:pdfName()})}catch(e){}}
+  else{download(pdfBlob,pdfName());status('이 브라우저는 공유를 지원하지 않아 파일로 저장했습니다.')}
+}
+$('dlBtn').onclick=$('vDl').onclick=savePdf;
+$('shareBtn').onclick=$('vShare').onclick=sharePdf;
+
+/* ---------- screens ---------- */
+function show(id){for(const o of['home','viewer'])$(o).classList.toggle('show',o===id);if(!id)setTimeout(()=>map.invalidateSize(),50)}
+function showViewer(info){
+  $('vInfo').textContent=(course.name||'')+' · '+info;
+  $('pages').innerHTML=pages.map((u,i)=>`<img src="${u}" alt="${i?i+'번째 홀 페이지':'표지'}" loading="lazy">`).join('');
+  show('viewer');$('viewer').scrollTop=0;
+}
+$('vEdit').onclick=()=>{show(null);fitHole()};
+$('vHome').onclick=$('goHome').onclick=()=>{show('home');$('cq').focus()};
+$('resume').onclick=()=>{show(null);fitHole()};
+
+/* ---------- auto build from OpenStreetMap data ---------- */
+const M=(p,o)=>[(p[1]-o[1])*111320*Math.cos(rad(o[0])),(p[0]-o[0])*111320];
+function segDist(p,a,b){const o=a,P=M(p,o),B=M(b,o),l=B[0]**2+B[1]**2,t=l?Math.max(0,Math.min(1,(P[0]*B[0]+P[1]*B[1])/l)):0;return Math.hypot(P[0]-t*B[0],P[1]-t*B[1])}
+function lineDist(p,line){let d=1e9;for(let i=1;i<line.length;i++)d=Math.min(d,segDist(p,line[i-1],line[i]));return d}
+const cen=ps=>[ps.reduce((s,p)=>s+p[0],0)/ps.length,ps.reduce((s,p)=>s+p[1],0)/ps.length];
+function fb(h){
+  if(!h.greenPoly||!h.tee)return null;
+  const prev=h.targets.length?h.targets[h.targets.length-1]:h.tee,v=M(h.green,prev),l=Math.hypot(...v);if(!l)return null;
+  const pr=h.greenPoly.map(p=>{const q=M(p,h.green);return(q[0]*v[0]+q[1]*v[1])/l}),L=holeLen(h);
+  return[L+Math.min(...pr),L+Math.max(...pr)];
+}
+/* 홀 선에서 실제로 꺾이는 공략 지점만 남긴다 (더글러스-포이커 단순화 + 간격 필터) */
+function keyPoints(p){
+  const dp=(a,b)=>{let i0=-1,md=12;for(let i=a+1;i<b;i++){const d=segDist(p[i],p[a],p[b]);if(d>md){md=d;i0=i}}return i0<0?[]:[...dp(a,i0),i0,...dp(i0,b)]};
+  const out=[];let last=p[0];
+  for(const i of dp(0,p.length-1)){const q=p[i];if(dist(p[0],q)<80||dist(q,p[p.length-1])<60||dist(last,q)<60)continue;out.push(q);last=q}
+  return out;
+}
+function buildCourse(d){
+  const greens=d.f.filter(f=>f.t==='green'&&f.p.length>2).map(f=>({p:f.p,c:cen(f.p)}));
+  const nearG=p=>greens.reduce((b,g)=>{const k=dist(p,g.c);return k<b.d?{d:k,g}:b},{d:1e9,g:null});
+  let hs=d.f.filter(f=>f.t==='hole'&&f.p.length>1).map((f,i)=>{
+    const p=f.p.slice();if(greens.length&&nearG(p[0]).d+5<nearG(p[p.length-1]).d)p.reverse();
+    const m=String(f.ref||'').match(/^([A-Za-z가-힣]*)\s*0*(\d+)/);
+    return{p,i,pre:m?m[1].toUpperCase():'',n:m?+m[2]:null,par:parseInt(f.par)||0,hcp:f.handicap||''};
+  });
+  const left=new Set(hs),groups=[];
+  const next=(cur,cand)=>cand.sort((a,b)=>dist(cur.p[cur.p.length-1],a.p[0])-dist(cur.p[cur.p.length-1],b.p[0]))[0];
+  while(left.size){
+    const arr=[...left],numd=arr.filter(h=>h.n!=null);
+    let h=numd.length?numd.sort((a,b)=>a.pre.localeCompare(b.pre)||a.n-b.n||a.i-b.i)[0]:arr.sort((a,b)=>a.i-b.i)[0];
+    const g=[h];left.delete(h);
+    for(;;){
+      const c=[...left].filter(o=>h.n!=null?(o.n===h.n+1&&o.pre===h.pre):o.n==null);
+      if(!c.length)break;const o=next(h,c);if(h.n==null&&dist(h.p[h.p.length-1],o.p[0])>600)break;
+      g.push(o);left.delete(o);h=o;
+    }
+    groups.push(g);
+  }
+  groups.sort((a,b)=>b.length-a.length||(a[0].pre).localeCompare(b[0].pre));
+  const big=groups.filter(g=>g.length>=3),use=big.length?big:groups;
+  const multi=use.length>1;
+  /* OSM의 파 값 검증: 모든 홀이 같은 파이거나 거리와 맞지 않으면 버리고 거리로 추정 */
+  const all=use.flat(),pars=all.map(o=>o.par).filter(Boolean),same=pars.length>3&&new Set(pars).size===1;
+  const ok=(par,len)=>par===3?len<270:par===4?len>180&&len<520:par===5?len>360:false;
+  const hz=d.f.filter(f=>['bunker','water','fairway'].includes(f.t)&&f.p.length>2);
+  const holes=[];
+  use.forEach((g,gi)=>{
+    const key=multi?(g[0].pre||String.fromCharCode(65+gi)):'';
+    g.forEach((o,k)=>{
+      const no=o.n??(k+1),len=o.p.slice(1).reduce((s,p,i)=>s+dist(o.p[i],p),0);
+      const gp=nearG(o.p[o.p.length-1]),good=!same&&ok(o.par,len);
+      holes.push({no,lab:key+no,group:multi?key+' 코스':'',par:good?o.par:(len<235?3:len<440?4:5),parEst:!good,hcp:o.hcp,
+        tee:o.p[0],green:gp.g&&gp.d<30?gp.g.c:o.p[o.p.length-1],targets:keyPoints(o.p),
+        greenPoly:gp.g&&gp.d<45?gp.g.p:null,hazards:[],notes:''});
+    });
+  });
+  for(const f of hz){
+    const c=cen(f.p);let best=null,bd=1e9;
+    for(const h of holes){const k=lineDist(c,path(h));if(k<bd){bd=k;best=h}}
+    if(best&&bd<(f.t==='fairway'?45:75))best.hazards.push({type:f.t,pts:f.p});
+  }
+  return holes;
+}
+
+let list=[];
+async function loadList(){
+  try{const r=await fetch('data/courses.json');const js=await r.json();list=js.courses.filter(c=>c.n||c.h);
+    $('cinfo').textContent=`전체 ${list.length}곳 · 자동 생성 가능 ${list.filter(c=>c.h>=9).length}곳 (데이터 기준일 ${js.updated})`;drawList()}
+  catch(e){$('cinfo').textContent='골프장 목록을 불러오지 못했습니다. 인터넷 연결을 확인하세요.'}
+}
+const norm=s=>s.toLowerCase().replace(/[\s()\-·&.,]/g,'').replace(/컨트리클럽|countryclub/g,'cc').replace(/골프클럽|golfclub/g,'gc');
+function drawList(){
+  const q=norm($('cq').value.trim());
+  const res=(q?list.filter(c=>norm(c.n).includes(q)):list.filter(c=>c.h>=9)).slice(0,60);
+  $('clist').innerHTML=res.map(c=>`<li><button data-id="${esc(c.id)}"><span>${esc(c.n||'이름 없는 골프장')}</span>${c.h>=9?`<em>${c.h}홀 자동</em>`:c.h?`<em class="no">${c.h}홀만 있음</em>`:'<em class="no">직접 그리기</em>'}</button></li>`).join('')
+    ||'<li class="note">검색 결과가 없습니다. 다른 이름(예: 영문, CC 빼고)으로 찾아보세요.</li>';
+}
+$('cq').oninput=drawList;
+function msg(t){$('msg').style.display=t?'block':'none';$('msg').textContent=t||''}
+$('clist').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;const c=list.find(x=>x.id===b.dataset.id);if(!c)return;msg('');
+  hist.length=0;draft=null;measure=null;cur=0;pdfBlob=null;
+  if(!c.h){
+    course.name=c.n;course.holes=Array.from({length:18},(_,i)=>blankHole(i+1));save();
+    show(null);map.setView([c.la,c.lo],16);render();
+    hint('이 골프장은 아직 홀 데이터가 없습니다. [티 박스]부터 직접 그려주세요.');return;
+  }
+  try{
+    prog(0,1,`${c.n} 홀 데이터 불러오는 중…`);
+    const d=await (await fetch(`data/c/${encodeURIComponent(c.id)}.json`)).json();
+    course.name=c.n;course.holes=buildCourse(d);save();
+    show(null);render();fitHole();
+    if(!(await makePdf()))show('home'),msg('야디지북을 만들지 못했습니다. 잠시 후 다시 시도하세요.');
+  }catch(err){console.error(err);prog(0,0);show('home');msg('홀 데이터를 불러오지 못했습니다. 인터넷 연결을 확인하세요.')}
+};
+
+render();
+if(course.holes.some(h=>h.tee&&h.green))$('resume').style.display='block';
+loadList();
+}
+</script>
+</body>
+</html>
