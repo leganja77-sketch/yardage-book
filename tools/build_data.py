@@ -3,10 +3,11 @@
 사용: python tools/build_data.py
 결과:
   data/courses.json      전체 골프장 목록 [{id, n(이름), la, lo, h(홀 수)}]
-  data/c/<id>.json       홀 데이터가 있는 골프장의 홀·그린·벙커·워터·페어웨이
+  data/c/<id>.json       골프장 경계선(o)과 홀·그린·벙커·워터·페어웨이(f)
+  data/manual/<id>.json  사람이 그린 홀 (OSM 홀보다 우선)
 데이터 © OpenStreetMap contributors (ODbL)
 """
-import json, os, sys, time, urllib.parse, urllib.request
+import json, math, os, sys, time, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data")
@@ -103,18 +104,55 @@ for f in feats:
         item.update({kk: t[kk] for kk in ("ref", "par", "handicap", "name", "dist") if kk in t})
     c["feat"].append(item)
 
+def simplify(ring, tol_m=8.0):
+    """더글러스-포이커 단순화 (경계선 용량 줄이기)."""
+    if len(ring) < 5:
+        return ring
+    la0 = math.radians(ring[0][0])
+    P = [((p[1]) * 111320 * math.cos(la0), p[0] * 110540) for p in ring]
+
+    def seg(i, a, b):
+        (x, y), (x1, y1), (x2, y2) = P[i], P[a], P[b]
+        dx, dy = x2 - x1, y2 - y1
+        l = dx * dx + dy * dy
+        t = 0 if not l else max(0, min(1, ((x - x1) * dx + (y - y1) * dy) / l))
+        return math.hypot(x - x1 - t * dx, y - y1 - t * dy)
+
+    keep = {0, len(ring) - 1}
+    stack = [(0, len(ring) - 1)]
+    while stack:
+        a, b = stack.pop()
+        best, bi = tol_m, None
+        for i in range(a + 1, b):
+            d = seg(i, a, b)
+            if d > best:
+                best, bi = d, i
+        if bi is not None:
+            keep.add(bi)
+            stack += [(a, bi), (bi, b)]
+    return [ring[i] for i in sorted(keep)]
+
+
+MANUAL = os.path.join(OUT, "manual")  # 사람이 그린 홀 (tools/import_course.py로 추가). OSM 갱신 때도 유지된다
 os.makedirs(os.path.join(OUT, "c"), exist_ok=True)
+os.makedirs(MANUAL, exist_ok=True)
 listing = []
 for c in courses:
-    holes = sum(f["t"] == "hole" for f in c["feat"])
-    listing.append({"id": c["id"], "n": c["n"], "la": c["la"], "lo": c["lo"], "h": holes})
-    path = os.path.join(OUT, "c", c["id"] + ".json")
-    if holes:
-        with open(path, "w", encoding="utf-8") as fp:
-            json.dump({"id": c["id"], "n": c["n"], "f": c["feat"]}, fp, ensure_ascii=False, separators=(",", ":"))
-    elif os.path.exists(path):
-        os.remove(path)
+    feats = c["feat"]
+    src = "osm"
+    mp = os.path.join(MANUAL, c["id"] + ".json")
+    if os.path.exists(mp):
+        man = json.load(open(mp, encoding="utf-8"))
+        feats = [f for f in feats if f["t"] != "hole"] + man["holes"]
+        src = "manual"
+    holes = sum(f["t"] == "hole" for f in feats)
+    listing.append({"id": c["id"], "n": c["n"], "la": c["la"], "lo": c["lo"], "h": holes,
+                    "bb": [round(v, 5) for v in c["bb"]], **({"src": "manual"} if src == "manual" else {})})
+    with open(os.path.join(OUT, "c", c["id"] + ".json"), "w", encoding="utf-8") as fp:
+        json.dump({"id": c["id"], "n": c["n"], "o": [simplify(r) for r in c["rings"]], "f": feats},
+                  fp, ensure_ascii=False, separators=(",", ":"))
 listing.sort(key=lambda c: (-min(c["h"], 18), c["n"] or "힣"))
 with open(os.path.join(OUT, "courses.json"), "w", encoding="utf-8") as fp:
     json.dump({"updated": time.strftime("%Y-%m-%d"), "courses": listing}, fp, ensure_ascii=False, separators=(",", ":"))
-print("완료:", len(listing), "곳 중", sum(c["h"] >= 9 for c in listing), "곳 자동 생성 가능")
+print("완료:", len(listing), "곳 중", sum(c["h"] >= 9 for c in listing), "곳 자동 생성 가능,",
+      sum(any(f["t"] in ("green", "bunker") for f in c["feat"]) for c in courses), "곳은 그린·벙커 데이터 있음")

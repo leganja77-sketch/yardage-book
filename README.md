@@ -8,3 +8,10 @@
 
 데이터 출처: 홀 데이터 © OpenStreetMap contributors (ODbL), 위성사진 © Esri, Maxar, Earthstar Geographics.
 위성사진을 인쇄물·유료 서비스로 쓰려면 별도 라이선스가 필요합니다.
+
+## 홀 데이터가 없는 골프장 채우기
+
+1. 앱에서 골프장을 고르고 **지도에서 수정**을 누릅니다. 홀 데이터가 없으면 **홀 선 긋기** 도구가 켜진 채로 열립니다.
+2. 홀마다 티 → (꺾이는 곳) → 그린 순서로 클릭하고 Enter를 누르면 다음 홀로 넘어갑니다. 그린 윤곽과 주변 벙커·워터·페어웨이는 OpenStreetMap 데이터에서 자동으로 붙습니다.
+3. **서비스 등록용 홀 파일 내보내기**로 `<id>.json`을 받습니다.
+4. `python tools/import_course.py 받은파일.json`을 실행한 뒤 커밋·푸시하면 배포됩니다. 사람이 그린 홀은 `data/manual/`에 보관되어 `tools/build_data.py`로 OSM 데이터를 다시 받아도 유지됩니다.

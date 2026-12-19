@@ -3,3 +3,8 @@ __pycache__/
 pilot/tiles/
 pilot/out/*.npy
 config.local.js
+pilot/out/*.jpg
+pilot/out/*_holes.json
+pilot/out/*_meta.json
+pilot/out/*_pred.json
+pilot/run.log
