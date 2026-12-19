@@ -516,6 +516,8 @@ async function renderOverview(W,H,holes){
   await drawImagery(x,F,{r:0,anchor,qm,S,clip});
   x.save();clip();
   for(const r of course.outline||[]){polyPath(x,r.map(scr),true);x.setLineDash([14*u,10*u]);x.lineWidth=3*u;x.strokeStyle='rgba(255,255,255,.9)';x.stroke();x.setLineDash([])}
+  const OVC={green:['rgba(120,230,120,.55)','#eaffea'],bunker:['rgba(255,236,170,.75)','#fff3c4'],water:['rgba(40,130,255,.55)','#9cc8ff']};
+  for(const f of course.feat||[]){const c=OVC[f.t];if(!c)continue;polyPath(x,f.p.map(scr),true);x.fillStyle=c[0];x.fill();x.lineWidth=1.2*u;x.strokeStyle=c[1];x.stroke()}
   for(const h of holes){
     const sp=path(h).map(scr);polyPath(x,sp);x.lineWidth=6*u;x.strokeStyle='rgba(0,0,0,.5)';x.stroke();x.lineWidth=3*u;x.strokeStyle='#ffd23f';x.stroke();
     const g=sp[sp.length-1];x.beginPath();x.arc(g[0],g[1],7*u,0,7);x.fillStyle='#e53935';x.fill();
@@ -529,7 +531,8 @@ async function renderOverview(W,H,holes){
   x.font=`900 ${18*u}px ${FONT}`;x.fillStyle=INK;x.textAlign='center';x.fillText('N',nx,ny+20*u);x.textAlign='left';
   x.restore();x.lineWidth=3*u;x.strokeStyle=INK;x.strokeRect(F.x,F.y,F.w,F.h);
   x.font=`400 ${24*u}px ${FONT}`;x.fillStyle='#5c6b62';
-  x.fillText(holes.length?`${holes.length}개 홀 · 노란 선은 티에서 그린까지`:'홀별 공략 정보는 준비 중입니다',m,H-60*u);
+  x.fillText(course.mask?'위성사진이 흐리거나 가려져 있어 코스를 확인하기 어렵습니다':holes.length?`${holes.length}개 홀 · 노란 선은 티에서 그린까지`:'홀별 공략 정보는 준비 중입니다',m,H-60*u);
+  if(course.ai){x.font=`400 ${20*u}px ${FONT}`;x.fillText('점선 안 그린·벙커·워터 윤곽 일부는 AI 추정',m,H-28*u)}
   return cv;
 }
 function renderCover(W,H,holes){
@@ -551,6 +554,7 @@ function renderCover(W,H,holes){
   x.font=`400 ${20*u}px ${FONT}`;x.fillStyle='#8fb3a3';
   if(holes.some(h=>h.parEst))x.fillText('* 파 정보가 없어 거리로 추정',m,H-160*u);
   x.fillText(CREDIT,m,H-60*u);
+  if(course.ai){x.fillText('그린·벙커·워터·페어웨이 윤곽 일부는 AI가 위성사진에서 추정했습니다',m,H-28*u)}
   return cv;
 }
 
@@ -692,7 +696,7 @@ const norm=s=>s.toLowerCase().replace(/[\s()\-·&.,]/g,'').replace(/컨트리클
 function drawList(){
   const q=norm($('cq').value.trim());
   const res=(q?list.filter(c=>norm(c.n).includes(q)):list.filter(c=>c.h>=9)).slice(0,60);
-  $('clist').innerHTML=res.map(c=>`<li><button data-id="${esc(c.id)}"><span>${esc(c.n||'이름 없는 골프장')}</span>${c.h>=9?`<em>${c.h}홀 자동</em>`:c.h?`<em class="no">${c.h}홀만 있음</em>`:'<em class="no">코스 지도</em>'}</button></li>`).join('')
+  $('clist').innerHTML=res.map(c=>`<li><button data-id="${esc(c.id)}"><span>${esc(c.n||'이름 없는 골프장')}</span>${c.h>=9?`<em>${c.h}홀 자동</em>`:c.h?`<em class="no">${c.h}홀만 있음</em>`:c.mask?'<em class="no">사진 흐림·가려짐</em>':'<em class="no">코스 지도</em>'}</button></li>`).join('')
     ||'<li class="note">검색 결과가 없습니다. 다른 이름(예: 영문, CC 빼고)으로 찾아보세요.</li>';
 }
 $('cq').oninput=drawList;
@@ -704,10 +708,11 @@ $('clist').onclick=async e=>{
     prog(0,1,`${c.n} 데이터 불러오는 중…`);
     const d=await (await fetch(`data/c/${encodeURIComponent(c.id)}.json`)).json();
     course.id=c.id;course.name=c.n;course.outline=d.o||null;
-    course.feat=d.f.filter(f=>['green','bunker','water','fairway'].includes(f.t));
+    course.feat=d.f.filter(f=>['green','bunker','water','fairway'].includes(f.t));course.ai=d.f.some(f=>f.ai);course.mask=!!c.mask;
     course.holes=c.h?buildCourse(d):Array.from({length:18},(_,i)=>blankHole(i+1));save();
     show(null);render();
     if(c.h)fitHole();else{map.setView([c.la,c.lo],16);setTool('hole',true)}
+    if(c.mask)hint('위성사진이 흐리거나 보안상 가려져 있어 AI가 코스를 찾지 못했습니다. 사진에서 홀이 보이면 직접 그릴 수 있습니다.');
     if(!(await makePdf()))show('home'),msg('야디지북을 만들지 못했습니다. 잠시 후 다시 시도하세요.');
   }catch(err){console.error(err);prog(0,0);show('home');msg('홀 데이터를 불러오지 못했습니다. 인터넷 연결을 확인하세요.')}
 };

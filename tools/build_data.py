@@ -156,3 +156,8 @@ with open(os.path.join(OUT, "courses.json"), "w", encoding="utf-8") as fp:
     json.dump({"updated": time.strftime("%Y-%m-%d"), "courses": listing}, fp, ensure_ascii=False, separators=(",", ":"))
 print("완료:", len(listing), "곳 중", sum(c["h"] >= 9 for c in listing), "곳 자동 생성 가능,",
       sum(any(f["t"] in ("green", "bunker") for f in c["feat"]) for c in courses), "곳은 그린·벙커 데이터 있음")
+
+# AI가 위성사진에서 찾은 윤곽(data/ai)을 다시 합친다
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from merge_ai import merge
+merge()
