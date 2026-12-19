@@ -2,3 +2,4 @@
 __pycache__/
 pilot/tiles/
 pilot/out/*.npy
+config.local.js

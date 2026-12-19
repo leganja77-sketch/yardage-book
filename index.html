@@ -75,7 +75,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <ul id="clist"></ul>
   <p class="note" id="cinfo"></p>
   <p class="note"><button id="resume" style="display:none;margin-bottom:8px">이전에 만들던 코스 이어서 편집</button></p>
-  <p class="note">홀 데이터 © OpenStreetMap contributors · 위성사진 © Esri</p>
+  <p class="note" id="credit"></p>
 </div></div>
 <div id="viewer" class="ov"><div class="wrap">
   <div class="bar"><button id="vDl" class="primary">PDF 저장</button><button id="vShare">휴대폰에 공유</button><button id="vEdit">지도에서 수정</button><button id="vHome">다른 골프장</button></div>
@@ -146,10 +146,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="config.local.js"></script>
 <script>
 {
 const KEY='yardage-book-v1';
-const TILE='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
+/* 위성사진 출처: 브이월드 인증키가 있으면 브이월드, 없으면 개발용 Esri */
+const VW=window.VWORLD_KEY||'';
+const SRC=VW?{name:'vworld',max:19,url:(z,x,y)=>`https://api.vworld.kr/req/wmts/1.0.0/${VW}/Satellite/${z}/${y}/${x}.jpeg`,credit:'위성사진 © 국토교통부 브이월드'}
+  :{name:'esri',max:19,url:(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?blankTile=false`,credit:'위성사진 © Esri, Maxar (개발용)'};
+const CREDIT=SRC.credit+' · 홀 데이터 © OpenStreetMap contributors';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const blankHole=n=>({no:n,par:4,hcp:'',tee:null,green:null,targets:[],hazards:[],notes:''});
@@ -186,7 +192,8 @@ const fix=ll=>[+ll.lat.toFixed(7),+ll.lng.toFixed(7)];
 
 /* ---------- map ---------- */
 const map=L.map('map',{maxZoom:20}).setView(course.center,course.zoom);
-L.tileLayer(TILE+'{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:18,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}).addTo(map);
+L.tileLayer(VW?`https://api.vworld.kr/req/wmts/1.0.0/${VW}/Satellite/{z}/{y}/{x}.jpeg`:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:VW?19:18,minZoom:VW?6:0,attribution:SRC.credit}).addTo(map);
+$('credit').textContent=CREDIT;
 const layer=L.layerGroup().addTo(map);
 map.on('moveend',()=>{const c=map.getCenter();course.center=[c.lat,c.lng];course.zoom=map.getZoom();save()});
 
@@ -319,7 +326,7 @@ function download(blob,name){const a=document.createElement('a');a.href=URL.crea
 /* ---------- yardage book rendering ---------- */
 const INK='#151a17',PAPER='#fbfaf5',FONT="'Noto Sans KR',sans-serif";
 const tileCache=new Map();
-function tileImg(z,x,y){const k=z+'/'+x+'/'+y;if(!tileCache.has(k))tileCache.set(k,new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=TILE+z+'/'+y+'/'+x+'?blankTile=false'}));return tileCache.get(k)}
+function tileImg(z,x,y){const k=z+'/'+x+'/'+y;if(!tileCache.has(k))tileCache.set(k,new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=SRC.url(z,x,y)}));return tileCache.get(k)}
 /* 고해상도 사진이 없는 지역은 상위(저해상도) 타일의 해당 부분으로 대체 */
 async function getTile(z,x,y){for(let d=0;d<=5&&z-d>=1;d++){const im=await tileImg(z-d,x>>d,y>>d);if(im){const s=256/2**d;return{im,sx:(x-((x>>d)<<d))*s,sy:(y-((y>>d)<<d))*s,s}}}return null}
 
@@ -488,7 +495,7 @@ function renderCover(W,H,holes){
   x.font=`900 ${40*u}px ${FONT}`;x.fillStyle='#fff';x.fillText(`PAR ${tp}  ·  ${fmt(tl)}`,m,H-110*u);
   x.font=`400 ${20*u}px ${FONT}`;x.fillStyle='#8fb3a3';
   if(holes.some(h=>h.parEst))x.fillText('* 파 정보가 없어 거리로 추정',m,H-160*u);
-  x.fillText('Imagery © Esri, Maxar · Hole data © OpenStreetMap contributors',m,H-60*u);
+  x.fillText(CREDIT,m,H-60*u);
   return cv;
 }
 
