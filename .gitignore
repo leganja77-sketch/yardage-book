@@ -8,3 +8,7 @@ pilot/out/*_holes.json
 pilot/out/*_meta.json
 pilot/out/*_pred.json
 pilot/run.log
+ml/.venv/
+ml/data/
+ml/runs/
+ml/train.log
