@@ -21,13 +21,14 @@ ap.add_argument("--iters", type=int, default=8000)
 ap.add_argument("--batch", type=int, default=12)
 ap.add_argument("--crop", type=int, default=512)
 ap.add_argument("--encoder", default="resnet34")
+ap.add_argument("--audit", help="이 폴더의 model.pt로 사진이 가려지거나 흐린 골프장을 찾아 meta.json에 표시")
 ap.add_argument("--eval", help="학습 없이 이 폴더의 model.pt로 시험·검증 골프장 평가")
 args = ap.parse_args()
 
 torch.backends.cudnn.benchmark = True
 dev = "cuda"
 meta = json.load(open(os.path.join(DATA, "meta.json"), encoding="utf-8"))
-RUN = args.eval or os.path.join(HERE, "runs", time.strftime("%Y%m%d-%H%M"))
+RUN = args.audit or args.eval or os.path.join(HERE, "runs", time.strftime("%Y%m%d-%H%M"))
 os.makedirs(RUN, exist_ok=True)
 
 
@@ -37,9 +38,13 @@ def load(m):
     return img, lab
 
 
+# 티는 홀당 1.2개 이상 그려진 골프장만 정답으로 믿는다 (덜 그려진 곳은 실제 티를 '티 아님'으로 잘못 배움)
+for m in meta:
+    m["valid"]["tee"] = m["count"]["tee"] >= 1.2 * m["holes_est"]
+ok = lambda m: not m.get("bad")
 print("데이터 불러오는 중…", flush=True)
-train = [] if args.eval else [(m, *load(m)) for m in meta if m["split"] == "train" and any(m["valid"].values())]
-val = [(m, *load(m)) for m in meta if m["split"] == "val"]
+train = [] if (args.eval or args.audit) else [(m, *load(m)) for m in meta if m["split"] == "train" and ok(m) and any(m["valid"].values())]
+val = [(m, *load(m)) for m in meta if m["split"] == "val" and ok(m)]
 test = [(m, *load(m)) for m in meta if m["split"] == "test"]
 print(f"학습 {len(train)}곳, 검증 {len(val)}곳, 시험 {len(test)}곳", flush=True)
 
@@ -47,20 +52,39 @@ MEAN = torch.tensor([0.485, 0.456, 0.406], device=dev).view(1, 3, 1, 1) * 255
 STD = torch.tensor([0.229, 0.224, 0.225], device=dev).view(1, 3, 1, 1) * 255
 
 # 골프장 크기에 비례해 뽑고, 정답이 있는 클래스가 많은 골프장을 조금 더 자주 뽑는다
-wts = np.array([1.0]) if args.eval else np.array([math.sqrt(m["size"][0] * m["size"][1]) * (1 + sum(m["valid"].values())) for m, _, _ in train])
+wts = np.array([1.0]) if not train else np.array([math.sqrt(m["size"][0] * m["size"][1]) * (1 + sum(m["valid"].values())) for m, _, _ in train])
 wts = wts / wts.sum()
+
+
+# 작은 대상(티·벙커·워터) 위치를 미리 모아 두고, 일부 조각은 그 위치를 중심으로 자른다
+RARE = {}
+for m, img, lab in train:
+    for c in ("tee", "bunker", "water"):
+        if m["valid"][c]:
+            pts = np.argwhere((lab[::4, ::4] >> CLS.index(c)) & 1) * 4
+            if len(pts):
+                RARE.setdefault(c, []).append((m, img, lab, pts))
 
 
 def sample_batch(B, S):
     xs, ys, vs = [], [], []
     for _ in range(B):
-        m, img, lab = train[np.random.choice(len(train), p=wts)]
-        H, W = lab.shape
-        inside = (lab >> 7) & 1
-        for _ in range(10):  # 대부분 골프장 안쪽에서 자른다
-            y, x = random.randint(0, H - S), random.randint(0, W - S)
-            if random.random() < 0.15 or inside[y + S // 2, x + S // 2]:
-                break
+        if RARE and random.random() < 0.4:
+            c = random.choice(["tee", "tee", "bunker", "water"] if "tee" in RARE else list(RARE))
+            c = c if c in RARE else random.choice(list(RARE))
+            m, img, lab, pts = random.choice(RARE[c])
+            H, W = lab.shape
+            cy, cx = pts[random.randrange(len(pts))]
+            y = min(max(cy - S // 2 + random.randint(-S // 3, S // 3), 0), H - S)
+            x = min(max(cx - S // 2 + random.randint(-S // 3, S // 3), 0), W - S)
+        else:
+            m, img, lab = train[np.random.choice(len(train), p=wts)]
+            H, W = lab.shape
+            inside = (lab >> 7) & 1
+            for _ in range(10):  # 대부분 골프장 안쪽에서 자른다
+                y, x = random.randint(0, H - S), random.randint(0, W - S)
+                if random.random() < 0.15 or inside[y + S // 2, x + S // 2]:
+                    break
         im = img[y:y + S, x:x + S]
         lb = lab[y:y + S, x:x + S]
         k = random.randint(0, 3)
@@ -82,10 +106,10 @@ def sample_batch(B, S):
     return x, y, v
 
 
-model = smp.Unet(args.encoder, encoder_weights=None if args.eval else "imagenet", classes=len(CLS)).to(dev).to(memory_format=torch.channels_last)
+model = smp.Unet(args.encoder, encoder_weights=None if (args.eval or args.audit) else "imagenet", classes=len(CLS)).to(dev).to(memory_format=torch.channels_last)
 opt = torch.optim.AdamW(model.parameters(), lr=4e-4, weight_decay=1e-4)
 sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=4e-4, total_steps=args.iters, pct_start=0.05)
-POS_W = torch.tensor([1.0, 3.0, 2.0, 3.0, 2.0], device=dev).view(1, 5, 1, 1)  # 작은 대상(티·벙커)에 가중치
+POS_W = torch.tensor([1.0, 5.0, 2.0, 3.0, 2.0], device=dev).view(1, 5, 1, 1)  # 작은 대상(티·벙커)에 가중치
 
 
 def loss_fn(logit, y, v):
@@ -211,9 +235,33 @@ def final_test():
     return rep
 
 
+if args.audit:
+    model.load_state_dict(torch.load(os.path.join(RUN, "model.pt")))
+    for m in meta:
+        m.pop("bad", None)
+        if m.get("sharp", 100) < 20:
+            m["bad"] = "blurry"
+            print("흐림:", m["n"] or m["id"], flush=True)
+            continue
+        img, lab = load(m)
+        pr = infer(img) > 0.5
+        rec = {}
+        for i, c in enumerate(CLS):
+            t = ((lab >> i) & 1).astype(bool)
+            if c in ("green", "fairway", "bunker") and m["valid"][c] and t.sum() > 2000:
+                rec[c] = round(float((pr[i] & t).sum() / t.sum()), 3)
+        m["agree"] = rec
+        # 그린이 가장 확실한 기준: 그려진 그린을 거의 못 찾으면 사진이 가려진 것으로 본다
+        key = rec.get("green", max(rec.values()) if rec else None)
+        if key is not None and key < 0.15:
+            m["bad"] = "masked"
+        print(m["n"] or m["id"], m["agree"], m.get("bad", ""), flush=True)
+    json.dump([{k: v for k, v in m.items()} for m in meta], open(os.path.join(DATA, "meta.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    sys.exit()
+
 if args.eval:
     model.load_state_dict(torch.load(os.path.join(RUN, "model.pt")))
-    test = [t for t in test + val if t[0].get("sharp", 100) > 20]  # 흐린 사진(보안 지역 등)은 제외
+    test = [t for t in test + val if not t[0].get("bad")]  # 흐리거나 가려진 사진(보안 지역)은 제외
     rep = final_test()
     json.dump(rep, open(os.path.join(RUN, "report_eval.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(json.dumps(rep, ensure_ascii=False))
