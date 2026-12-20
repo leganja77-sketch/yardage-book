@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>야디지북 메이커</title>
+<title>까탈스라 야디지북</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
@@ -70,7 +70,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </head>
 <body>
 <div id="home" class="ov show"><div class="wrap">
-  <h1>야디지북 메이커<small>골프장을 고르면 10×15cm 야디지북 PDF가 자동으로 만들어집니다</small></h1>
+  <h1>까탈스라 야디지북<small>골프장을 고르면 10×15cm 야디지북 PDF가 자동으로 만들어집니다</small></h1>
   <input id="cq" type="search" placeholder="골프장 이름 검색 (예: 우정힐스)" autocomplete="off" aria-label="골프장 이름 검색">
   <div id="msg"></div>
   <ul id="clist"></ul>
@@ -84,7 +84,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <div id="pages"></div>
 </div></div>
 <aside id="panel">
-  <h1>야디지북 메이커<small>지도에서 홀을 고치거나 직접 그린 뒤 PDF로 만드세요</small></h1>
+  <h1>까탈스라 야디지북<small>지도에서 홀을 고치거나 직접 그린 뒤 PDF로 만드세요</small></h1>
   <button id="goHome">← 골프장 다시 선택</button>
   <section id="revBox" hidden>
     <h2 style="margin:0 0 6px">검수 모드 <span id="revTime" style="font-weight:400;opacity:.75"></span></h2>
@@ -364,7 +364,7 @@ function regFile(extra){
 }
 if(REVIEW){
   $('revBox').hidden=false;
-  document.querySelector('#home h1').firstChild.textContent='야디지북 검수 모드';
+  document.querySelector('#home h1').firstChild.textContent='까탈스라 야디지북 · 검수 모드';
   setInterval(()=>{if(revStart&&!$('home').classList.contains('show')){const s=Math.round((Date.now()-revStart)/1000);$('revTime').textContent=`· ${Math.floor(s/60)}분 ${String(s%60).padStart(2,'0')}초`}},1000);
   $('revDone').onclick=()=>{
     if(draft&&!finish())return;
