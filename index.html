@@ -840,7 +840,7 @@ function buildCourse(d){
 
 let list=[];
 async function loadList(){
-  try{const r=await fetch('data/courses.json',{cache:'no-cache'});const js=await r.json();list=js.courses.filter(c=>c.n||c.h);
+  try{const r=await fetch('data/courses.json',{cache:'no-cache'});const js=await r.json();list=js.courses.filter(c=>c.n&&c.n.trim());
     $('cinfo').textContent=`전체 ${list.length}곳 모두 코스 전체 지도 제공 · 홀별 야디지북 ${list.filter(c=>c.h>=9).length}곳 (데이터 기준일 ${js.updated})`;
     list=list.filter(c=>REVIEW||c.skip!=='not_golf');drawList()}
   catch(e){$('cinfo').textContent='골프장 목록을 불러오지 못했습니다. 인터넷 연결을 확인하세요.'}
@@ -863,7 +863,7 @@ function drawList(){
     return;
   }
   const res=(q?list.filter(c=>norm(c.n).includes(q)):list.filter(c=>c.h>=9)).slice(0,60);
-  $('clist').innerHTML=res.map(c=>`<li><button data-id="${esc(c.id)}"${c.nl?' class="nl" title="운영 골프장 명단에 없음"':''}>${cname(c,c.n||'이름 없는 골프장')}${ptag(c)}${c.h>=9?`<em>${c.h}홀 자동</em>`:c.h?`<em class="no">${c.h}홀만 있음</em>`:c.mask?'<em class="no">사진 흐림·가려짐</em>':'<em class="no">코스 지도</em>'}</button></li>`).join('')
+  $('clist').innerHTML=res.map(c=>`<li><button data-id="${esc(c.id)}"${c.nl?' class="nl" title="운영 골프장 명단에 없음"':''}>${cname(c,c.n)}${ptag(c)}${c.h>=9?`<em>${c.h}홀 자동</em>`:c.h?`<em class="no">${c.h}홀만 있음</em>`:c.mask?'<em class="no">사진 흐림·가려짐</em>':'<em class="no">코스 지도</em>'}</button></li>`).join('')
     ||'<li class="note">검색 결과가 없습니다. 다른 이름(예: 영문, CC 빼고)으로 찾아보세요.</li>';
 }
 $('cq').oninput=drawList;
