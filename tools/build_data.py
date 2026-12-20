@@ -140,14 +140,18 @@ listing = []
 for c in courses:
     feats = c["feat"]
     src = "osm"
+    skip = None
     mp = os.path.join(MANUAL, c["id"] + ".json")
     if os.path.exists(mp):
         man = json.load(open(mp, encoding="utf-8"))
-        feats = [f for f in feats if f["t"] != "hole"] + man["holes"]
-        src = "manual"
+        if man.get("holes"):
+            feats = [f for f in feats if f["t"] != "hole"] + man["holes"]
+            src = "manual"
+        skip = man.get("skip")
     holes = sum(f["t"] == "hole" for f in feats)
     listing.append({"id": c["id"], "n": c["n"], "la": c["la"], "lo": c["lo"], "h": holes,
-                    "bb": [round(v, 5) for v in c["bb"]], **({"src": "manual"} if src == "manual" else {})})
+                    "bb": [round(v, 5) for v in c["bb"]], **({"src": "manual"} if src == "manual" else {}),
+                    **({"skip": skip} if skip else {}), **({"mask": 1} if skip == "photo" else {})})
     with open(os.path.join(OUT, "c", c["id"] + ".json"), "w", encoding="utf-8") as fp:
         json.dump({"id": c["id"], "n": c["n"], "o": [simplify(r) for r in c["rings"]], "f": feats},
                   fp, ensure_ascii=False, separators=(",", ":"))

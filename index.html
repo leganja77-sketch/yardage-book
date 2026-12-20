@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
+.rv-ok{color:#7ee08a}.rv-skip{color:#f6b26b}
 :root{--g:#0e3b2c;--g2:#185a43;--acc:#ffd23f;--paper:#fbfaf5;--line:rgba(255,255,255,.16)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -85,6 +86,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <aside id="panel">
   <h1>야디지북 메이커<small>지도에서 홀을 고치거나 직접 그린 뒤 PDF로 만드세요</small></h1>
   <button id="goHome">← 골프장 다시 선택</button>
+  <section id="revBox" hidden>
+    <h2 style="margin:0 0 6px">검수 모드 <span id="revTime" style="font-weight:400;opacity:.75"></span></h2>
+    <p class="note" style="margin:0 0 8px">홀마다 <b>티 → 그린</b> 순서로 클릭하세요. 그린(분홍 윤곽)을 클릭하면 자동 저장되고 다음 홀로 넘어갑니다. 꺾이는 홀은 중간 지점을 먼저 찍으세요. 하늘색 원은 다음 티를 찾을 범위입니다.</p>
+    <button id="revDone" class="primary" style="width:100%">검수 완료 · 파일 내보내기</button>
+    <div class="row" style="margin-top:8px">
+      <select id="revWhy" aria-label="건너뛰는 이유"><option value="photo">사진이 흐림·가려짐</option><option value="not_golf">골프장 아님 (연습장·폐업 등)</option><option value="boundary">경계·위치가 잘못됨</option><option value="other">기타</option></select>
+      <button id="revSkip" style="flex:0 0 96px">건너뛰기</button>
+    </div>
+  </section>
 
   <section>
     <label class="lbl2" for="courseName">골프장 이름</label>
@@ -152,6 +162,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>
 {
 const KEY='yardage-book-v1';
+const REVIEW=new URLSearchParams(location.search).has('review'),RKEY='yardage-review-v1';
+const rstate=(()=>{try{return JSON.parse(localStorage.getItem(RKEY))||{}}catch(e){return{}}})();
+const rsave=()=>{try{localStorage.setItem(RKEY,JSON.stringify(rstate))}catch(e){}};
+let revStart=0;
 /* 위성사진 출처: 브이월드 인증키가 있으면 브이월드, 없으면 개발용 Esri */
 const VW=window.VWORLD_KEY||'';
 const SRC=VW?{name:'vworld',max:19,url:(z,x,y)=>`https://api.vworld.kr/req/wmts/1.0.0/${VW}/Satellite/${z}/${y}/${x}.jpeg`,credit:'위성사진 © 국토교통부 브이월드'}
@@ -168,7 +182,7 @@ const HZ={
   fairway:{label:'페어웨이',sw:'#9be07a',fill:'rgba(150,230,110,.10)',stroke:'rgba(200,255,170,.75)',thin:true}
 };
 const TOOLS=[['hole','홀 선 긋기','#ffd23f'],['tee','티 박스','#fff'],['green','그린 중앙','#e53935'],['target','공략 지점','#ffd23f'],['bunker','벙커'],['water','워터'],['ob','OB 라인'],['tree','나무·러프'],['measure','거리 측정','#9ad']];
-const HINT={hole:'티 → (꺾이는 곳) → 그린 순서로 클릭한 뒤 Enter 또는 [도형 완료]. 저장되면 다음 홀로 넘어갑니다',tee:'티잉 그라운드를 클릭하세요',green:'그린 중앙을 클릭하세요',target:'티샷 낙하지점·레이업 지점을 순서대로 클릭하세요',measure:'아무 곳이나 클릭하면 티·그린까지 거리가 표시됩니다'};
+const HINT={hole:'티 → (꺾이는 곳) → 그린 순서로 클릭하세요. 그린 윤곽 안을 클릭하면 바로 저장되고, 윤곽이 없으면 Enter 또는 [도형 완료]',tee:'티잉 그라운드를 클릭하세요',green:'그린 중앙을 클릭하세요',target:'티샷 낙하지점·레이업 지점을 순서대로 클릭하세요',measure:'아무 곳이나 클릭하면 티·그린까지 거리가 표시됩니다'};
 const PAGES={yb:{mm:[100,150],px:[1181,1772]},phone:{mm:[90,160],px:[1080,1920]}};
 
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
@@ -195,7 +209,16 @@ const fix=ll=>[+ll.lat.toFixed(7),+ll.lng.toFixed(7)];
 const map=L.map('map',{maxZoom:20}).setView(course.center,course.zoom);
 L.tileLayer(VW?`https://api.vworld.kr/req/wmts/1.0.0/${VW}/Satellite/{z}/{y}/{x}.jpeg`:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:VW?19:18,minZoom:VW?6:0,attribution:SRC.credit}).addTo(map);
 $('credit').textContent=CREDIT;
-const layer=L.layerGroup().addTo(map);
+const featLayer=L.layerGroup().addTo(map),layer=L.layerGroup().addTo(map);
+const FEATC={green:'#ff5fd2',bunker:'#ffe680',water:'#4da3ff',fairway:'#9be36b'};
+/* 골프장의 그린·벙커·워터(OSM + AI) 윤곽을 지도에 옅게 깔아 둔다 */
+function drawFeat(){
+  featLayer.clearLayers();
+  for(const f of course.feat||[]){if(f.t==='fairway'||f.p.length<3)continue;
+    L.polygon(f.p,{color:FEATC[f.t],weight:f.t==='green'?2:1.2,opacity:.85,fillOpacity:f.t==='green'?.12:.05,interactive:false}).addTo(featLayer)}
+}
+function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+const onGreen=p=>(course.feat||[]).some(f=>f.t==='green'&&f.p.length>2&&(inPoly(p,f.p)||dist(p,cen(f.p))<12));
 map.on('moveend',()=>{const c=map.getCenter();course.center=[c.lat,c.lng];course.zoom=map.getZoom();save()});
 
 function snap(){hist.push({i:cur,h:JSON.stringify(course.holes[cur])});if(hist.length>150)hist.shift()}
@@ -235,7 +258,8 @@ map.on('click',e=>{
   if(tool==='tee'){snap();h.tee=p;save();setTool(h.green?null:'green');return}
   if(tool==='green'){snap();h.green=p;save();setTool(null);return}
   if(tool==='target'){snap();h.targets.push(p);sortTargets(h)}
-  else if(HZ[tool]||tool==='hole'){if(!draft)draft={type:tool,pts:[]};draft.pts.push(p)}
+  else if(HZ[tool]||tool==='hole'){if(!draft)draft={type:tool,pts:[]};draft.pts.push(p);
+    if(tool==='hole'&&draft.pts.length>=2&&onGreen(p)){finish();return}}
   else if(tool==='measure')measure=p;
   else return;
   save();render();
@@ -263,6 +287,8 @@ function render(){
   h.hazards.forEach(z=>drawHz(z,false));
   if(draft&&draft.type==='hole'){L.polyline(draft.pts,{color:'#ffd23f',weight:3,dashArray:'6 6',interactive:false}).addTo(layer);draft.pts.forEach((p,i)=>L.circleMarker(p,{radius:i?4:7,color:'#fff',weight:2,fillColor:i?'#ffd23f':'#fff',fillOpacity:1,interactive:false}).addTo(layer))}
   else if(draft)drawHz(draft,true);
+  const prev=course.holes[cur-1];
+  if(tool==='hole'&&!h.tee&&prev&&prev.green)L.circle(prev.green,{radius:150,color:'#6fd3ff',weight:2,dashArray:'6 6',fill:false,interactive:false}).addTo(layer);
   if(h.green)arcList().forEach(([v,m])=>L.circle(h.green,{radius:m,color:'#fff',weight:1,opacity:.7,dashArray:'4 6',fill:false,interactive:false}).addTo(layer));
   const p=path(h);
   if(p.length>1){
@@ -332,6 +358,28 @@ $('results').onclick=e=>{const b=e.target.closest('button');if(!b)return;map.fly
 
 $('saveJson').onclick=()=>download(new Blob([JSON.stringify(course,null,1)],{type:'application/json'}),(course.name||'course')+'.json');
 $('loadBtn').onclick=()=>$('loadJson').click();
+function regFile(extra){
+  const hs=course.holes.filter(h=>h.tee&&h.green);
+  return {id:course.id,n:course.name,saved:new Date().toISOString(),holes:hs.map(h=>({t:'hole',ref:String(h.lab||h.no),...(h.parEst?{}:{par:String(h.par)}),...(h.hcp?{handicap:String(h.hcp)}:{}),p:path(h)})),...extra};
+}
+if(REVIEW){
+  $('revBox').hidden=false;
+  document.querySelector('#home h1').firstChild.textContent='야디지북 검수 모드';
+  setInterval(()=>{if(revStart&&!$('home').classList.contains('show')){const s=Math.round((Date.now()-revStart)/1000);$('revTime').textContent=`· ${Math.floor(s/60)}분 ${String(s%60).padStart(2,'0')}초`}},1000);
+  $('revDone').onclick=()=>{
+    if(draft&&!finish())return;
+    const n=course.holes.filter(h=>h.tee&&h.green).length;
+    if(!course.id||n<9){status('9개 홀 이상 그린 뒤 완료할 수 있습니다.');hint('9개 홀 이상 그린 뒤 완료할 수 있습니다.');return}
+    const secs=Math.round((Date.now()-revStart)/1000);
+    download(new Blob([JSON.stringify(regFile({review:{secs,at:new Date().toISOString()}}))],{type:'application/json'}),course.id+'.json');
+    rstate[course.id]={s:'done',h:n,secs};rsave();revStart=0;show('home');drawList();
+  };
+  $('revSkip').onclick=()=>{
+    if(!course.id)return;const why=$('revWhy').value;
+    download(new Blob([JSON.stringify({id:course.id,n:course.name,skip:why,saved:new Date().toISOString()})],{type:'application/json'}),course.id+'.json');
+    rstate[course.id]={s:'skip',why};rsave();revStart=0;show('home');drawList();
+  };
+}
 $('exportReg').onclick=()=>{
   const hs=course.holes.filter(h=>h.tee&&h.green);
   if(!course.id||!hs.length){status('골프장 목록에서 고른 코스에 홀을 1개 이상 그린 뒤 내보낼 수 있습니다.');return}
@@ -689,12 +737,22 @@ function buildCourse(d){
 let list=[];
 async function loadList(){
   try{const r=await fetch('data/courses.json');const js=await r.json();list=js.courses.filter(c=>c.n||c.h);
-    $('cinfo').textContent=`전체 ${list.length}곳 모두 코스 전체 지도 제공 · 홀별 야디지북 ${list.filter(c=>c.h>=9).length}곳 (데이터 기준일 ${js.updated})`;drawList()}
+    $('cinfo').textContent=`전체 ${list.length}곳 모두 코스 전체 지도 제공 · 홀별 야디지북 ${list.filter(c=>c.h>=9).length}곳 (데이터 기준일 ${js.updated})`;
+    list=list.filter(c=>REVIEW||c.skip!=='not_golf');drawList()}
   catch(e){$('cinfo').textContent='골프장 목록을 불러오지 못했습니다. 인터넷 연결을 확인하세요.'}
 }
 const norm=s=>s.toLowerCase().replace(/[\s()\-·&.,]/g,'').replace(/컨트리클럽|countryclub/g,'cc').replace(/골프클럽|golfclub/g,'gc');
 function drawList(){
   const q=norm($('cq').value.trim());
+  if(REVIEW){
+    const queue=list.filter(c=>c.n&&c.h<9&&!c.mask&&!c.skip);
+    const done=queue.filter(c=>rstate[c.id]?.s==='done').length,skipped=queue.filter(c=>rstate[c.id]?.s==='skip').length;
+    const secs=Object.values(rstate).filter(r=>r.s==='done'&&r.secs).map(r=>r.secs);
+    $('cinfo').textContent=`검수 대상 ${queue.length}곳 · 완료 ${done} · 건너뜀 ${skipped}`+(secs.length?` · 평균 ${Math.round(secs.reduce((a,b)=>a+b,0)/secs.length/60*10)/10}분`:'');
+    const res=(q?queue.filter(c=>norm(c.n).includes(q)):queue.filter(c=>!rstate[c.id]).concat(queue.filter(c=>rstate[c.id]))).slice(0,80);
+    $('clist').innerHTML=res.map(c=>{const r=rstate[c.id];return `<li><button data-id="${esc(c.id)}"><span>${esc(c.n)}</span>${r?.s==='done'?`<em class="rv-ok">완료 ${r.h}홀</em>`:r?.s==='skip'?'<em class="rv-skip">건너뜀</em>':c.ai?`<em class="no">AI 윤곽 ${c.ai}</em>`:'<em class="no">윤곽 없음</em>'}</button></li>`}).join('');
+    return;
+  }
   const res=(q?list.filter(c=>norm(c.n).includes(q)):list.filter(c=>c.h>=9)).slice(0,60);
   $('clist').innerHTML=res.map(c=>`<li><button data-id="${esc(c.id)}"><span>${esc(c.n||'이름 없는 골프장')}</span>${c.h>=9?`<em>${c.h}홀 자동</em>`:c.h?`<em class="no">${c.h}홀만 있음</em>`:c.mask?'<em class="no">사진 흐림·가려짐</em>':'<em class="no">코스 지도</em>'}</button></li>`).join('')
     ||'<li class="note">검색 결과가 없습니다. 다른 이름(예: 영문, CC 빼고)으로 찾아보세요.</li>';
@@ -710,14 +768,19 @@ $('clist').onclick=async e=>{
     course.id=c.id;course.name=c.n;course.outline=d.o||null;
     course.feat=d.f.filter(f=>['green','bunker','water','fairway'].includes(f.t));course.ai=d.f.some(f=>f.ai);course.mask=!!c.mask;
     course.holes=c.h?buildCourse(d):Array.from({length:18},(_,i)=>blankHole(i+1));save();
-    show(null);render();
+    show(null);drawFeat();render();
+    if(REVIEW){
+      prog(0,0);cur=Math.max(0,course.holes.findIndex(h=>!(h.tee&&h.green)));
+      const o=(d.o||[]).flat();if(o.length>2)map.fitBounds(L.latLngBounds(o).pad(.05));else map.setView([c.la,c.lo],16);
+      setTool('hole',true);revStart=Date.now();return;
+    }
     if(c.h)fitHole();else{map.setView([c.la,c.lo],16);setTool('hole',true)}
     if(c.mask)hint('위성사진이 흐리거나 보안상 가려져 있어 AI가 코스를 찾지 못했습니다. 사진에서 홀이 보이면 직접 그릴 수 있습니다.');
     if(!(await makePdf()))show('home'),msg('야디지북을 만들지 못했습니다. 잠시 후 다시 시도하세요.');
   }catch(err){console.error(err);prog(0,0);show('home');msg('홀 데이터를 불러오지 못했습니다. 인터넷 연결을 확인하세요.')}
 };
 
-render();
+drawFeat();render();
 if(course.holes.some(h=>h.tee&&h.green))$('resume').style.display='block';
 loadList();
 }

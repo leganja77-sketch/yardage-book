@@ -18,7 +18,8 @@ def merge():
     n_ai = n_mask = 0
     for c in listing["courses"]:
         c.pop("ai", None)
-        c.pop("mask", None)
+        if c.get("skip") != "photo":  # 사람이 '사진 문제'로 표시한 것은 유지
+            c.pop("mask", None)
         ap = os.path.join(aidir, c["id"] + ".json")
         cp = os.path.join(DATA, "c", c["id"] + ".json")
         if not os.path.exists(ap) or not os.path.exists(cp):
