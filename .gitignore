@@ -13,3 +13,4 @@ ml/data/
 ml/runs/
 ml/train.log
 ml/*.log
+sales/

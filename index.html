@@ -58,6 +58,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #clist button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:rgba(255,255,255,.07);padding:10px 14px;min-height:56px}
 #clist em{font-style:normal;font-size:12px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap;background:var(--acc);color:#10231b}
 #clist em.no{background:rgba(255,255,255,.12);color:#bcd6c9;font-weight:400}
+#clist .cn{display:flex;align-items:center;gap:12px;min-width:0}
+#clist .lg{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:900;color:#fff;overflow:hidden}
+#clist .lg img{width:100%;height:100%;object-fit:contain;background:#fff}
+#clist em.pt{background:#fff;color:#0f3b2e;margin-left:auto}
 .note{font-size:13px;color:#bcd6c9}
 #viewer .bar{position:sticky;top:0;background:var(--g);display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;z-index:2}
 #viewer .bar button{flex:1 1 140px}
@@ -742,6 +746,11 @@ async function loadList(){
   catch(e){$('cinfo').textContent='골프장 목록을 불러오지 못했습니다. 인터넷 연결을 확인하세요.'}
 }
 const norm=s=>s.toLowerCase().replace(/[\s()\-·&.,]/g,'').replace(/컨트리클럽|countryclub/g,'cc').replace(/골프클럽|golfclub/g,'gc');
+const hue=id=>{let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))%360;return h};
+const initial=n=>{const m=(n||'').replace(/^[\s(\[]*(the\s+)?/i,'').match(/[가-힣A-Za-z0-9]/);return m?m[0].toUpperCase():'?'};
+const logo=c=>c.logo?`<span class="lg"><img src="${esc(c.logo)}" alt=""></span>`:`<span class="lg" aria-hidden="true" style="background:hsl(${hue(c.id)},45%,32%)">${esc(initial(c.n))}</span>`;
+const cname=(c,t)=>`<span class="cn">${logo(c)}<span>${esc(t)}</span></span>`;
+const ptag=c=>c.partner?'<em class="pt">공식 제휴</em>':'';
 function drawList(){
   const q=norm($('cq').value.trim());
   if(REVIEW){
@@ -750,11 +759,11 @@ function drawList(){
     const secs=Object.values(rstate).filter(r=>r.s==='done'&&r.secs).map(r=>r.secs);
     $('cinfo').textContent=`검수 대상 ${queue.length}곳 · 완료 ${done} · 건너뜀 ${skipped}`+(secs.length?` · 평균 ${Math.round(secs.reduce((a,b)=>a+b,0)/secs.length/60*10)/10}분`:'');
     const res=(q?queue.filter(c=>norm(c.n).includes(q)):queue.filter(c=>!rstate[c.id]).concat(queue.filter(c=>rstate[c.id]))).slice(0,80);
-    $('clist').innerHTML=res.map(c=>{const r=rstate[c.id];return `<li><button data-id="${esc(c.id)}"><span>${esc(c.n)}</span>${r?.s==='done'?`<em class="rv-ok">완료 ${r.h}홀</em>`:r?.s==='skip'?'<em class="rv-skip">건너뜀</em>':c.ai?`<em class="no">AI 윤곽 ${c.ai}</em>`:'<em class="no">윤곽 없음</em>'}</button></li>`}).join('');
+    $('clist').innerHTML=res.map(c=>{const r=rstate[c.id];return `<li><button data-id="${esc(c.id)}">${cname(c,c.n)}${r?.s==='done'?`<em class="rv-ok">완료 ${r.h}홀</em>`:r?.s==='skip'?'<em class="rv-skip">건너뜀</em>':c.ai?`<em class="no">AI 윤곽 ${c.ai}</em>`:'<em class="no">윤곽 없음</em>'}</button></li>`}).join('');
     return;
   }
   const res=(q?list.filter(c=>norm(c.n).includes(q)):list.filter(c=>c.h>=9)).slice(0,60);
-  $('clist').innerHTML=res.map(c=>`<li><button data-id="${esc(c.id)}"><span>${esc(c.n||'이름 없는 골프장')}</span>${c.h>=9?`<em>${c.h}홀 자동</em>`:c.h?`<em class="no">${c.h}홀만 있음</em>`:c.mask?'<em class="no">사진 흐림·가려짐</em>':'<em class="no">코스 지도</em>'}</button></li>`).join('')
+  $('clist').innerHTML=res.map(c=>`<li><button data-id="${esc(c.id)}">${cname(c,c.n||'이름 없는 골프장')}${ptag(c)}${c.h>=9?`<em>${c.h}홀 자동</em>`:c.h?`<em class="no">${c.h}홀만 있음</em>`:c.mask?'<em class="no">사진 흐림·가려짐</em>':'<em class="no">코스 지도</em>'}</button></li>`).join('')
     ||'<li class="note">검색 결과가 없습니다. 다른 이름(예: 영문, CC 빼고)으로 찾아보세요.</li>';
 }
 $('cq').oninput=drawList;
