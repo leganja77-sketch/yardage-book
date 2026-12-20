@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>까탈스라 야디지북 · 캐디 교육</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{--bg:#0e3b2c;--bg2:#0a2a21;--acc:#ffd23f;--ink:#151a17;--soft:#bcd6c9;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:#fff;font-family:'Noto Sans KR',system-ui,sans-serif}
+body{display:flex;flex-direction:column;max-width:760px;margin:0 auto;padding:0 14px env(safe-area-inset-bottom)}
+header{padding:18px 4px 8px}
+header h1{margin:0;font-size:22px;font-weight:900;color:var(--acc)}
+header p{margin:4px 0 0;font-size:13px;color:var(--soft)}
+header a{color:var(--soft)}
+.panel{background:var(--card);border-radius:14px;padding:14px;margin:8px 0}
+label{display:block;font-size:13px;color:var(--soft);margin:8px 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;border:none;border-radius:10px;padding:11px 12px;background:#fff;color:var(--ink)}
+button{font:inherit;font-weight:700;font-size:15px;border:none;border-radius:10px;padding:11px 14px;cursor:pointer;background:rgba(255,255,255,.12);color:#fff}
+button.primary{background:var(--acc);color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;align-items:end}
+.row>*{flex:1}
+.row>button{flex:none}
+#err{color:#ffb4a8;font-size:14px;margin-top:8px;min-height:1em}
+#ex{display:none;background:#fff3c4;color:#5a4400;border-radius:10px;padding:9px 12px;font-size:13px;margin:8px 0}
+.tabs{display:flex;gap:6px;margin:8px 0}
+.tabs button{flex:1;padding:10px 6px;font-size:14px}
+.tabs button.on{background:var(--acc);color:var(--ink)}
+#hint{font-size:13px;color:var(--soft);margin:2px 4px 6px}
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px 2px 12px;min-height:200px}
+.msg{max-width:88%;padding:10px 13px;border-radius:14px;line-height:1.6;font-size:15px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:var(--acc);color:var(--ink);border-bottom-right-radius:4px}
+.bot{align-self:flex-start;background:#fbfaf5;color:var(--ink);border-bottom-left-radius:4px}
+.bot.wait{color:#6b7a72}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.chips button{font-size:13px;font-weight:500;padding:7px 11px;border-radius:20px}
+#composer{display:flex;gap:8px;padding:8px 0 12px;position:sticky;bottom:0;background:var(--bg)}
+#composer textarea{resize:none;height:48px;flex:1}
+#app{display:none;flex:1;flex-direction:column;min-height:0}
+small.note{display:block;font-size:12px;color:var(--soft);margin-top:8px;line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+  <h1>캐디 교육</h1>
+  <p>까탈스라 야디지북 · 우리 골프장 교육 자료로 묻고, 연습하고, 퀴즈를 풉니다 · <a href="./">야디지북으로</a></p>
+</header>
+
+<section class="panel" id="connect">
+  <label for="srv">교육 서버 주소</label>
+  <input id="srv" inputmode="url" autocomplete="off" placeholder="예: http://192.168.0.10:8790">
+  <div class="row">
+    <div><label for="code">접속 코드</label><input id="code" autocomplete="off" autocapitalize="characters" placeholder="골프장에서 받은 코드"></div>
+    <button id="go" class="primary">연결</button>
+  </div>
+  <div id="err" role="alert"></div>
+  <small class="note">교육 자료는 골프장 서버에만 있고, 이 화면은 질문과 답만 주고받습니다. 휴대폰에서는 골프장이 알려준 서버 주소로 접속하세요.</small>
+</section>
+
+<section id="app">
+  <div class="panel" style="padding:10px 14px">
+    <div class="row">
+      <div><label for="course" style="margin-top:0">골프장</label><select id="course"></select></div>
+      <button id="reset">새로 시작</button>
+    </div>
+  </div>
+  <div id="ex">시연용 예시 교육 자료입니다. 실제 골프장 규정이 아닙니다.</div>
+  <div class="tabs" role="tablist">
+    <button data-m="ask" class="on" role="tab">질문하기</button>
+    <button data-m="sim" role="tab">손님 응대 연습</button>
+    <button data-m="quiz" role="tab">퀴즈</button>
+  </div>
+  <div id="hint"></div>
+  <div id="log" aria-live="polite"></div>
+  <div class="chips" id="chips"></div>
+  <form id="composer">
+    <textarea id="q" placeholder="질문을 입력하세요" aria-label="메시지"></textarea>
+    <button id="send" class="primary" type="submit">보내기</button>
+  </form>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+const store=(k,v)=>v===undefined?localStorage.getItem('caddie-'+k):localStorage.setItem('caddie-'+k,v);
+const sameOrigin=location.port==='8790';
+$('srv').value=sameOrigin?location.origin:(store('srv')||'http://127.0.0.1:8790');
+$('code').value=store('code')||'';
+const HINT={ask:'로컬 룰, 홀별 공략·그린 경사, 응대 매뉴얼을 물어보세요. 교육 자료에 없는 내용은 없다고 답합니다.',
+  sim:'봇이 손님 역할을 합니다. 캐디처럼 답하면 평가와 모범 답안을 알려주고 다음 상황을 냅니다.',
+  quiz:'교육 자료에서 문제를 하나씩 냅니다. 답하면 채점하고 점수를 알려줍니다.'};
+const CHIPS=['OB가 나면 손님께 어떻게 안내하나요?','3번 홀 그린 경사 알려줘','VIP 첫 인사는 어떻게 해요?','11번 홀 공략은?','그린 빠르기 물어보면?'];
+let srv='',code='',courses=[],mode='ask',hist=[],busy=false;
+
+function err(t){$('err').textContent=t||''}
+async function connect(){
+  srv=$('srv').value.trim().replace(/\/+$/,'');code=$('code').value.trim().toUpperCase();
+  if(!srv||!code){err('서버 주소와 접속 코드를 입력하세요.');return}
+  $('go').disabled=true;err('');
+  try{
+    const r=await fetch(`${srv}/api/info?code=${encodeURIComponent(code)}`);const d=await r.json();
+    if(!r.ok)throw new Error(d.error||r.status);
+    if(!d.courses.length)throw new Error('이 코드로 볼 수 있는 골프장 교육 자료가 없습니다.');
+    courses=d.courses;store('srv',srv);store('code',code);
+    $('course').innerHTML=courses.map(c=>`<option value="${c.id}">${c.n.replace(/[<&]/g,'')}</option>`).join('');
+    if(courses.some(c=>c.id===store('course')))$('course').value=store('course');
+    $('connect').style.display='none';$('app').style.display='flex';setMode('ask');
+  }catch(e){err(location.protocol==='https:'&&!/^https:|\/\/(127\.0\.0\.1|localhost)/.test(srv)
+      ?'이 화면(https)에서는 휴대폰 서버 주소에 연결할 수 없습니다. 서버 주소를 브라우저 주소창에 직접 입력해 접속하세요.'
+      :'연결하지 못했습니다: '+(e.message||e)+' · 서버가 켜져 있는지 확인하세요.')}
+  finally{$('go').disabled=false}
+}
+$('go').onclick=connect;
+$('code').onkeydown=e=>{if(e.key==='Enter')connect()};
+
+function bubble(cls,text){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;$('log').appendChild(d);$('log').scrollTop=1e9;return d}
+function setMode(m){
+  mode=m;hist=[];$('log').innerHTML='';
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('hint').textContent=HINT[m];
+  const c=courses.find(c=>c.id===$('course').value);$('ex').style.display=c&&c.example?'block':'none';
+  $('chips').innerHTML=m==='ask'?CHIPS.map(t=>`<button type="button">${t}</button>`).join(''):'';
+  $('q').placeholder=m==='ask'?'질문을 입력하세요':m==='sim'?'캐디로서 손님께 답하세요':'답을 입력하세요';
+  if(m!=='ask')ask(null);
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>!busy&&setMode(b.dataset.m));
+$('course').onchange=()=>{store('course',$('course').value);setMode(mode)};
+$('reset').onclick=()=>!busy&&setMode(mode);
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b&&!busy)ask(b.textContent)};
+$('composer').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(t&&!busy){$('q').value='';ask(t)}};
+$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('composer').requestSubmit()}};
+
+const clean=t=>t.replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#{1,6}\s*/gm,'').replace(/^\s*-{3,}\s*$/gm,'').replace(/\n{3,}/g,'\n\n');
+async function ask(text){
+  if(text){hist.push({role:'user',content:text});bubble('me',text)}
+  busy=true;$('send').disabled=true;
+  const out=bubble('bot wait','생각하는 중…');let acc='';
+  try{
+    const r=await fetch(`${srv}/api/chat`,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({code,course:$('course').value,mode,messages:hist})});
+    if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||r.status)}
+    const rd=r.body.getReader(),dec=new TextDecoder();
+    for(;;){const {value,done}=await rd.read();if(done)break;acc+=dec.decode(value,{stream:true});out.classList.remove('wait');out.textContent=clean(acc);$('log').scrollTop=1e9}
+    if(!acc.trim())throw new Error('빈 답변');
+    hist.push({role:'assistant',content:acc});
+  }catch(e){out.classList.remove('wait');out.textContent='답을 받지 못했습니다: '+(e.message||e);if(text)hist.pop()}
+  finally{busy=false;$('send').disabled=false}
+}
+</script>
+</body>
+</html>

@@ -43,3 +43,12 @@ python tools/add_logo.py <골프장 id 또는 이름> --remove        # 삭제
 ## 코스 관리 면적 리포트
 
 앱에서 골프장을 고른 뒤 **코스 관리 면적 리포트 (A4 PDF)** 버튼을 누르면 그린·페어웨이·티·벙커·워터 면적(㎡·평)과 홀별 면적표가 담긴 A4 2쪽 PDF가 만들어집니다. 영업 자료를 한꺼번에 만들 때는 `ml/.venv/Scripts/python tools/turf_report.py <골프장 id>`를 쓰면 `sales/`에 같은 형식의 PDF가 저장됩니다.
+
+## 신입 캐디 교육 봇 (로컬 Qwen)
+
+골프장 교육 자료(로컬 룰, 홀별 공략·그린 경사, VIP 응대 매뉴얼)와 앱 코스 데이터로만 답하는 챗봇입니다. 질문하기, 손님 응대 연습(봇이 손님 역할), 퀴즈 세 가지 모드가 있습니다.
+
+1. Ollama에 Qwen 모델이 있어야 합니다 (기본 `qwen4-unsloth:iq4-xs-32k`, `caddie/config.json`에서 변경).
+2. 교육 자료: `caddie/manual_template.md` 양식을 채워 `caddie/manuals/<골프장 id>.md`로 저장합니다. 골프장 내부 자료라 git에 올라가지 않습니다.
+3. 서버 실행: `python caddie/server.py` (이 PC만) 또는 `python caddie/server.py --lan` (같은 와이파이의 휴대폰).
+4. 접속: PC는 `http://127.0.0.1:8790`, 휴대폰은 `http://<PC IP>:8790`. 접속 코드는 `caddie/config.json`의 `codes`에 있습니다 (처음 실행 때 자동 생성).
