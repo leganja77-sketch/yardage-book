@@ -7,6 +7,7 @@ tools/build_data.py도 마지막에 이 합치기를 실행하므로 OSM을 새�
 """
 import json, os
 from add_logo import apply_logos
+from operating import apply_operating
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
@@ -36,6 +37,7 @@ def merge():
             c["ai"] = len(a["f"])
             n_ai += 1
     apply_logos(listing)  # 제휴 로고(data/logo)는 데이터를 새로 만들어도 유지
+    apply_operating(listing)  # 운영 골프장 명단(tools/operating_list.json) 밖은 회색 표시
     json.dump(listing, open(lp, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(f"AI 윤곽 합침: {n_ai}곳, 사진 가려짐 표시: {n_mask}곳")
 

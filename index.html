@@ -61,6 +61,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #clist .cn{display:flex;align-items:center;gap:12px;min-width:0}
 #clist .lg{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:900;color:#fff;overflow:hidden}
 #clist .lg img{width:100%;height:100%;object-fit:contain;background:#fff}
+#clist button.nl{color:#7f978b}#clist button.nl .lg{opacity:.45;filter:grayscale(1)}
 #clist em.pt{background:#fff;color:#0f3b2e;margin-left:auto}
 .note{font-size:13px;color:#bcd6c9}
 #viewer .bar{position:sticky;top:0;background:var(--g);display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;z-index:2}
@@ -862,7 +863,7 @@ function drawList(){
     return;
   }
   const res=(q?list.filter(c=>norm(c.n).includes(q)):list.filter(c=>c.h>=9)).slice(0,60);
-  $('clist').innerHTML=res.map(c=>`<li><button data-id="${esc(c.id)}">${cname(c,c.n||'이름 없는 골프장')}${ptag(c)}${c.h>=9?`<em>${c.h}홀 자동</em>`:c.h?`<em class="no">${c.h}홀만 있음</em>`:c.mask?'<em class="no">사진 흐림·가려짐</em>':'<em class="no">코스 지도</em>'}</button></li>`).join('')
+  $('clist').innerHTML=res.map(c=>`<li><button data-id="${esc(c.id)}"${c.nl?' class="nl" title="운영 골프장 명단에 없음"':''}>${cname(c,c.n||'이름 없는 골프장')}${ptag(c)}${c.h>=9?`<em>${c.h}홀 자동</em>`:c.h?`<em class="no">${c.h}홀만 있음</em>`:c.mask?'<em class="no">사진 흐림·가려짐</em>':'<em class="no">코스 지도</em>'}</button></li>`).join('')
     ||'<li class="note">검색 결과가 없습니다. 다른 이름(예: 영문, CC 빼고)으로 찾아보세요.</li>';
 }
 $('cq').oninput=drawList;
