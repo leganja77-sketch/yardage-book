@@ -32,7 +32,48 @@ def core(name):
     return [t for t in re.split(r"[\s\-·.,/&']+", s) if t]
 
 
+def xlsx_rows(path):
+    """openpyxl 없이 xlsx 첫 시트를 dict 행 목록으로 읽는다(제목 행은 '골프장명'이 든 줄)."""
+    import zipfile, xml.etree.ElementTree as ET
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    z = zipfile.ZipFile(path)
+    shared = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        for si in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si", ns):
+            shared.append("".join(t.text or "" for t in si.iter("{%s}t" % ns["m"])))
+    sheet = sorted(n for n in z.namelist() if n.startswith("xl/worksheets/sheet"))[0]
+    grid = []
+    for row in ET.fromstring(z.read(sheet)).iter("{%s}row" % ns["m"]):
+        cells = {}
+        for c in row.findall("m:c", ns):
+            col = re.match(r"[A-Z]+", c.get("r")).group()
+            idx = 0
+            for ch in col:
+                idx = idx * 26 + ord(ch) - 64
+            v = c.find("m:v", ns)
+            if c.get("t") == "s" and v is not None:
+                val = shared[int(v.text)]
+            elif c.get("t") == "inlineStr":
+                val = "".join(t.text or "" for t in c.iter("{%s}t" % ns["m"]))
+            else:
+                val = v.text if v is not None else ""
+            cells[idx - 1] = (val or "").strip()
+        grid.append([cells.get(i, "") for i in range(max(cells) + 1)] if cells else [])
+    head = next((i for i, r in enumerate(grid) if any("골프장" in x for x in r)), None)
+    if head is None:
+        return []
+    keys = ["골프장명" if ("골프장" in k and "골프장명" not in [*grid[head]]) else k for k in grid[head]]
+    return [dict(zip(keys, r)) for r in grid[head + 1:]]
+
+
 def read_csv(path):
+    if path.lower().endswith(".xlsx"):
+        rows = xlsx_rows(path)
+        out = [{"n": (r.get("골프장명") or "").strip(), "addr": (r.get("주소") or "").strip()} for r in rows]
+        out = [e for e in out if e["n"]]
+        if not out:
+            raise SystemExit(f"{path}: 골프장 이름 열을 찾지 못했습니다.")
+        return out
     for enc in ("utf-8-sig", "cp949"):
         try:
             with open(path, encoding=enc, newline="") as f:
