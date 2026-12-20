@@ -39,3 +39,7 @@ python tools/add_logo.py <골프장 id 또는 이름> --remove        # 삭제
 ```
 
 로고는 `data/logo/<id>.png`로 저장되며, 데이터를 새로 만들어도(`build_data.py`) 유지됩니다.
+
+## 코스 관리 면적 리포트
+
+앱에서 골프장을 고른 뒤 **코스 관리 면적 리포트 (A4 PDF)** 버튼을 누르면 그린·페어웨이·티·벙커·워터 면적(㎡·평)과 홀별 면적표가 담긴 A4 2쪽 PDF가 만들어집니다. 영업 자료를 한꺼번에 만들 때는 `ml/.venv/Scripts/python tools/turf_report.py <골프장 id>`를 쓰면 `sales/`에 같은 형식의 PDF가 저장됩니다.
