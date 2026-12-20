@@ -840,7 +840,7 @@ function buildCourse(d){
 
 let list=[];
 async function loadList(){
-  try{const r=await fetch('data/courses.json');const js=await r.json();list=js.courses.filter(c=>c.n||c.h);
+  try{const r=await fetch('data/courses.json',{cache:'no-cache'});const js=await r.json();list=js.courses.filter(c=>c.n||c.h);
     $('cinfo').textContent=`전체 ${list.length}곳 모두 코스 전체 지도 제공 · 홀별 야디지북 ${list.filter(c=>c.h>=9).length}곳 (데이터 기준일 ${js.updated})`;
     list=list.filter(c=>REVIEW||c.skip!=='not_golf');drawList()}
   catch(e){$('cinfo').textContent='골프장 목록을 불러오지 못했습니다. 인터넷 연결을 확인하세요.'}
