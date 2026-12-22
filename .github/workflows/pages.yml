@@ -23,7 +23,7 @@ jobs:
           VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
         run: |
           mkdir site
-          cp -r index.html caddie.html config.js data .nojekyll site/ && rm -rf site/data/ai site/data/manual  # 원본 보관용, 앱은 data/c만 읽음
+          cp -r index.html caddie.html config.js data .nojekyll site/ && rm -rf site/data/ai site/data/manual site/data/draft  # 원본 보관용, 앱은 data/c만 읽음
           sed -i "s/^window.VWORLD_KEY = '';/window.VWORLD_KEY = '${VWORLD_KEY}';/" site/config.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

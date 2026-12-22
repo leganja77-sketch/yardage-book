@@ -184,7 +184,7 @@ def main():
     model.load_state_dict(torch.load(os.path.join(RUN, "model.pt")))
     L = json.load(open(os.path.join(ROOT, "data", "courses.json"), encoding="utf-8"))["courses"]
     meta = {m["id"]: m for m in json.load(open(os.path.join(HERE, "data", "meta.json"), encoding="utf-8"))}
-    ids = [c["id"] for c in L if c["h"] >= 9 and not c.get("mask")]
+    ids = [c["id"] for c in L if c["h"] >= 9 and not c.get("mask") and not c.get("draft")]
     tot = {"holes": 0, "green_ok": 0, "hole_ok": 0, "pairs": 0, "succ_ok": 0, "courses": 0, "perfect": 0}
     rows = []
     for cid in ids:

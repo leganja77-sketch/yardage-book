@@ -95,6 +95,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <section id="revBox" hidden>
     <h2 style="margin:0 0 6px">검수 모드 <span id="revTime" style="font-weight:400;opacity:.75"></span></h2>
     <p class="note" style="margin:0 0 8px">홀마다 <b>티 → 그린</b> 순서로 클릭하세요. 그린(분홍 윤곽)을 클릭하면 자동 저장되고 다음 홀로 넘어갑니다. 꺾이는 홀은 중간 지점을 먼저 찍으세요. 하늘색 원은 다음 티를 찾을 범위입니다.</p>
+    <div id="revDraft" hidden>
+      <p class="note" id="revInfo" style="margin:0 0 8px"></p>
+      <div class="row" style="margin-bottom:8px">
+        <select id="revNo" aria-label="바꿀 홀 번호" style="flex:0 0 84px"></select>
+        <button id="revSwap">이 홀과 번호 맞바꾸기</button>
+      </div>
+      <div class="row" style="margin-bottom:8px"><button id="revFlip">티·그린 뒤집기</button><button id="revClear">이 홀 지우기</button></div>
+    </div>
     <button id="revDone" class="primary" style="width:100%">검수 완료 · 파일 내보내기</button>
     <div class="row" style="margin-top:8px">
       <select id="revWhy" aria-label="건너뛰는 이유"><option value="photo">사진이 흐림·가려짐</option><option value="not_golf">골프장 아님 (연습장·폐업 등)</option><option value="boundary">경계·위치가 잘못됨</option><option value="other">기타</option></select>
@@ -192,7 +200,7 @@ const TOOLS=[['hole','홀 선 긋기','#ffd23f'],['tee','티 박스','#fff'],['g
 const HINT={hole:'티 → (꺾이는 곳) → 그린 순서로 클릭하세요. 그린 윤곽 안을 클릭하면 바로 저장되고, 윤곽이 없으면 Enter 또는 [도형 완료]',tee:'티잉 그라운드를 클릭하세요',green:'그린 중앙을 클릭하세요',target:'티샷 낙하지점·레이업 지점을 순서대로 클릭하세요',measure:'아무 곳이나 클릭하면 티·그린까지 거리가 표시됩니다'};
 const PAGES={yb:{mm:[100,150],px:[1181,1772]},phone:{mm:[90,160],px:[1080,1920]}};
 
-function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function load(){try{const c=JSON.parse(localStorage.getItem(KEY));return c&&Array.isArray(c.holes)&&c.holes.length?c:null}catch(e){return null}}  /* 홀이 빈 저장본은 버린다 */
 function save(){try{localStorage.setItem(KEY,JSON.stringify(course))}catch(e){}}
 let course=Object.assign({name:'',center:[36.5,127.8],zoom:7,unit:'m',arcs:'100,150,200',tick:'25',page:'yb',holes:Array.from({length:18},(_,i)=>blankHole(i+1))},load()||{});
 let cur=0,tool=null,draft=null,measure=null,pdfBlob=null;
@@ -381,6 +389,13 @@ if(REVIEW){
     download(new Blob([JSON.stringify(regFile({review:{secs,at:new Date().toISOString()}}))],{type:'application/json'}),course.id+'.json');
     rstate[course.id]={s:'done',h:n,secs};rsave();revStart=0;show('home');drawList();
   };
+  /* 초안 고치기: 번호 맞바꾸기는 두 홀이 함께 바뀌므로 되돌리기 기록을 비운다 */
+  $('revSwap').onclick=()=>{
+    const j=+$('revNo').value,a=course.holes[cur],b=course.holes[j];if(!b||j===cur)return;
+    [a.no,b.no]=[b.no,a.no];course.holes[cur]=b;course.holes[j]=a;cur=j;hist.length=0;save();render();hint(`${a.no}번 홀로 바꿨습니다`);
+  };
+  $('revFlip').onclick=()=>{const h=course.holes[cur];if(!h.tee||!h.green)return;snap();[h.tee,h.green]=[h.green,h.tee];h.targets.reverse();h.greenPoly=null;enrichHole(h);save();render()};
+  $('revClear').onclick=()=>{snap();const h=course.holes[cur];course.holes[cur]=blankHole(h.no);save();setTool('hole',true)};
   $('revSkip').onclick=()=>{
     if(!course.id)return;const why=$('revWhy').value;
     download(new Blob([JSON.stringify({id:course.id,n:course.name,skip:why,saved:new Date().toISOString()})],{type:'application/json'}),course.id+'.json');
@@ -548,7 +563,7 @@ async function renderHole(h,W,H,total){
   /* notes / footer */
   let y=F.y+F.h+44*u;
   if(notes){x.font=`700 ${24*u}px ${FONT}`;x.fillStyle='#5c6b62';x.fillText('공략 메모',m,y);y+=46*u;x.font=`400 ${31*u}px ${FONT}`;x.fillStyle=INK;for(const l of nLines){x.fillText(l,m,y);y+=44*u}}
-  else{x.font=`500 ${22*u}px ${FONT}`;x.fillStyle='#5c6b62';x.fillText(`${h.no} / ${total}`,m,y)}
+  else{x.font=`500 ${22*u}px ${FONT}`;x.fillStyle='#5c6b62';x.fillText(`${h.no} / ${total}`+(course.draft?' · AI 초안: 홀 번호·거리 미확인':''),m,y)}
   return cv;
 }
 
@@ -613,6 +628,7 @@ function renderCover(W,H,holes){
   x.font=`400 ${20*u}px ${FONT}`;x.fillStyle='#8fb3a3';
   if(holes.some(h=>h.parEst))x.fillText('* 파 정보가 없어 거리로 추정',m,H-160*u);
   x.fillText(CREDIT,m,H-60*u);
+  if(course.draft){x.fillStyle='#ffd23f';x.font=`700 ${24*u}px ${FONT}`;x.fillText('AI 초안 · 홀 번호와 거리는 사람이 확인하지 않았습니다',m,H-195*u);x.fillStyle='#8fb3a3';x.font=`400 ${20*u}px ${FONT}`}
   if(course.ai){x.fillText('그린·벙커·워터·페어웨이 윤곽 일부는 AI가 위성사진에서 추정했습니다',m,H-28*u)}
   return cv;
 }
@@ -791,6 +807,13 @@ function enrichHole(h){
     h.hazards.push({type:f.t,pts:f.p,osm:1});
   }
 }
+/* 검수용 AI 홀 초안(data/draft)을 홀 목록으로 바꾼다. 못 찾은 번호는 빈 홀로 남긴다 */
+function draftHoles(d){
+  const n=Math.max(d.expect||0,...d.holes.map(h=>+h.ref)),hs=Array.from({length:n},(_,i)=>blankHole(i+1));
+  for(const x of d.holes){const h=hs[+x.ref-1];h.tee=x.p[0];h.green=x.p[x.p.length-1];h.targets=keyPoints(x.p);h.par=+x.par;h.parEst=true}
+  course.holes=hs;hs.forEach(h=>{if(h.tee)enrichHole(h)});
+  return hs;
+}
 function buildCourse(d){
   const greens=d.f.filter(f=>f.t==='green'&&f.p.length>2).map(f=>({p:f.p,c:cen(f.p)}));
   const nearG=p=>greens.reduce((b,g)=>{const k=dist(p,g.c);return k<b.d?{d:k,g}:b},{d:1e9,g:null});
@@ -838,9 +861,10 @@ function buildCourse(d){
   return holes;
 }
 
-let list=[];
+let list=[],drafts=new Set();
 async function loadList(){
-  try{const r=await fetch('data/courses.json',{cache:'no-cache'});const js=await r.json();list=js.courses.filter(c=>c.n&&c.n.trim());
+  try{if(REVIEW)try{const x=await fetch('data/draft/index.json',{cache:'no-cache'});if(x.ok)drafts=new Set(await x.json())}catch(e){}
+    const r=await fetch('data/courses.json',{cache:'no-cache'});const js=await r.json();list=js.courses.filter(c=>c.n&&c.n.trim());
     $('cinfo').textContent=`전체 ${list.length}곳 모두 코스 전체 지도 제공 · 홀별 야디지북 ${list.filter(c=>c.h>=9).length}곳 (데이터 기준일 ${js.updated})`;
     list=list.filter(c=>REVIEW||c.skip!=='not_golf');drawList()}
   catch(e){$('cinfo').textContent='골프장 목록을 불러오지 못했습니다. 인터넷 연결을 확인하세요.'}
@@ -854,16 +878,16 @@ const ptag=c=>c.partner?'<em class="pt">공식 제휴</em>':'';
 function drawList(){
   const q=norm($('cq').value.trim());
   if(REVIEW){
-    const queue=list.filter(c=>c.n&&c.h<9&&!c.mask&&!c.skip);
+    const queue=list.filter(c=>c.n&&(c.h<9||c.draft)&&!c.mask&&!c.skip).sort((a,b)=>drafts.has(b.id)-drafts.has(a.id));
     const done=queue.filter(c=>rstate[c.id]?.s==='done').length,skipped=queue.filter(c=>rstate[c.id]?.s==='skip').length;
     const secs=Object.values(rstate).filter(r=>r.s==='done'&&r.secs).map(r=>r.secs);
     $('cinfo').textContent=`검수 대상 ${queue.length}곳 · 완료 ${done} · 건너뜀 ${skipped}`+(secs.length?` · 평균 ${Math.round(secs.reduce((a,b)=>a+b,0)/secs.length/60*10)/10}분`:'');
     const res=(q?queue.filter(c=>norm(c.n).includes(q)):queue.filter(c=>!rstate[c.id]).concat(queue.filter(c=>rstate[c.id]))).slice(0,80);
-    $('clist').innerHTML=res.map(c=>{const r=rstate[c.id];return `<li><button data-id="${esc(c.id)}">${cname(c,c.n)}${r?.s==='done'?`<em class="rv-ok">완료 ${r.h}홀</em>`:r?.s==='skip'?'<em class="rv-skip">건너뜀</em>':c.ai?`<em class="no">AI 윤곽 ${c.ai}</em>`:'<em class="no">윤곽 없음</em>'}</button></li>`}).join('');
+    $('clist').innerHTML=res.map(c=>{const r=rstate[c.id];return `<li><button data-id="${esc(c.id)}">${cname(c,c.n)}${r?.s==='done'?`<em class="rv-ok">완료 ${r.h}홀</em>`:r?.s==='skip'?'<em class="rv-skip">건너뜀</em>':drafts.has(c.id)?'<em>AI 홀 초안</em>':c.ai?`<em class="no">AI 윤곽 ${c.ai}</em>`:'<em class="no">윤곽 없음</em>'}</button></li>`}).join('');
     return;
   }
   const res=(q?list.filter(c=>norm(c.n).includes(q)):list.filter(c=>c.h>=9)).slice(0,60);
-  $('clist').innerHTML=res.map(c=>`<li><button data-id="${esc(c.id)}"${c.nl?' class="nl" title="운영 골프장 명단에 없음"':''}>${cname(c,c.n)}${ptag(c)}${c.h>=9?`<em>${c.h}홀 자동</em>`:c.h?`<em class="no">${c.h}홀만 있음</em>`:c.mask?'<em class="no">사진 흐림·가려짐</em>':'<em class="no">코스 지도</em>'}</button></li>`).join('')
+  $('clist').innerHTML=res.map(c=>`<li><button data-id="${esc(c.id)}"${c.nl?' class="nl" title="운영 골프장 명단에 없음"':''}>${cname(c,c.n)}${ptag(c)}${c.draft?`<em class="no">${c.h}홀 AI 초안</em>`:c.h>=9?`<em>${c.h}홀 자동</em>`:c.h?`<em class="no">${c.h}홀만 있음</em>`:c.mask?'<em class="no">사진 흐림·가려짐</em>':'<em class="no">코스 지도</em>'}</button></li>`).join('')
     ||'<li class="note">검색 결과가 없습니다. 다른 이름(예: 영문, CC 빼고)으로 찾아보세요.</li>';
 }
 $('cq').oninput=drawList;
@@ -873,12 +897,20 @@ $('clist').onclick=async e=>{
   hist.length=0;draft=null;measure=null;cur=0;pdfBlob=null;
   try{
     prog(0,1,`${c.n} 데이터 불러오는 중…`);
-    const d=await (await fetch(`data/c/${encodeURIComponent(c.id)}.json`)).json();
+    const d=await (await fetch(`data/c/${encodeURIComponent(c.id)}.json`,{cache:"no-cache"})).json();
     course.id=c.id;course.name=c.n;course.outline=d.o||null;
-    course.feat=d.f.filter(f=>['green','bunker','water','fairway'].includes(f.t));course.tees=d.f.filter(f=>f.t==='tee'&&f.p.length>2);course.ai=d.f.some(f=>f.ai);course.mask=!!c.mask;
-    course.holes=c.h?buildCourse(d):Array.from({length:18},(_,i)=>blankHole(i+1));save();
+    course.feat=d.f.filter(f=>['green','bunker','water','fairway'].includes(f.t));course.tees=d.f.filter(f=>f.t==='tee'&&f.p.length>2);course.ai=d.f.some(f=>f.ai);course.mask=!!c.mask;course.draft=!!c.draft;
+    course.holes=c.h?buildCourse(d):[];if(!course.holes.length)course.holes=Array.from({length:18},(_,i)=>blankHole(i+1));save();
     show(null);drawFeat();render();
     if(REVIEW){
+      const df=drafts.has(c.id)?await (await fetch(`data/draft/${encodeURIComponent(c.id)}.json`,{cache:"no-cache"})).json():null;
+      $('revDraft').hidden=!df;
+      if(df){
+        prog(0,0);const hs=draftHoles(df),none=hs.filter(h=>!h.tee).map(h=>h.no);cur=0;save();
+        $('revNo').innerHTML=hs.map((h,i)=>`<option value="${i}">${h.no}번</option>`).join('');
+        $('revInfo').textContent=`AI 초안 ${df.holes.length}홀`+(none.length?` · 못 찾은 홀 ${none.length}개(번호 ${none.join(', ')}는 직접 그리세요)`:'')+'. 홀 번호는 틀릴 수 있으니 꼭 확인하세요. T·G 표시를 끌어 옮길 수 있습니다.';
+        setTool(null);fitHole();revStart=Date.now();return;
+      }
       prog(0,0);cur=Math.max(0,course.holes.findIndex(h=>!(h.tee&&h.green)));
       const o=(d.o||[]).flat();if(o.length>2)map.fitBounds(L.latLngBounds(o).pad(.05));else map.setView([c.la,c.lo],16);
       setTool('hole',true);revStart=Date.now();return;

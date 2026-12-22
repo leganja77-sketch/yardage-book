@@ -53,6 +53,7 @@ def main(paths):
         json.dump(d, open(cpath, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         by_id[cid]["h"] = len(clean)
         by_id[cid]["src"] = "manual"
+        by_id[cid].pop("draft", None)  # 검수했으므로 AI 초안 표시를 뗀다
         by_id[cid].pop("skip", None)
         print(f"등록: {by_id[cid]['n']} ({cid}) — {len(clean)}개 홀")
     if secs:
