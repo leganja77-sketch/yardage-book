@@ -563,7 +563,7 @@ async function renderHole(h,W,H,total){
   /* notes / footer */
   let y=F.y+F.h+44*u;
   if(notes){x.font=`700 ${24*u}px ${FONT}`;x.fillStyle='#5c6b62';x.fillText('공략 메모',m,y);y+=46*u;x.font=`400 ${31*u}px ${FONT}`;x.fillStyle=INK;for(const l of nLines){x.fillText(l,m,y);y+=44*u}}
-  else{x.font=`500 ${22*u}px ${FONT}`;x.fillStyle='#5c6b62';x.fillText(`${h.no} / ${total}`+(course.draft?' · AI 초안: 홀 번호·거리 미확인':''),m,y)}
+  else{x.font=`500 ${22*u}px ${FONT}`;x.fillStyle='#5c6b62';x.fillText(`${h.no} / ${total}`+(course.draft?(course.draft===2?' · AI 초안: 거리 미확인':' · AI 초안: 홀 번호·거리 미확인'):''),m,y)}
   return cv;
 }
 
@@ -628,7 +628,7 @@ function renderCover(W,H,holes){
   x.font=`400 ${20*u}px ${FONT}`;x.fillStyle='#8fb3a3';
   if(holes.some(h=>h.parEst))x.fillText('* 파 정보가 없어 거리로 추정',m,H-160*u);
   x.fillText(CREDIT,m,H-60*u);
-  if(course.draft){x.fillStyle='#ffd23f';x.font=`700 ${24*u}px ${FONT}`;x.fillText('AI 초안 · 홀 번호와 거리는 사람이 확인하지 않았습니다',m,H-195*u);x.fillStyle='#8fb3a3';x.font=`400 ${20*u}px ${FONT}`}
+  if(course.draft){x.fillStyle='#ffd23f';x.font=`700 ${24*u}px ${FONT}`;x.fillText(course.draft===2?'AI 초안 · 거리는 위성사진에서 잰 값으로 확인 전입니다':'AI 초안 · 홀 번호와 거리는 사람이 확인하지 않았습니다',m,H-195*u);x.fillStyle='#8fb3a3';x.font=`400 ${20*u}px ${FONT}`}
   if(course.ai){x.fillText('그린·벙커·워터·페어웨이 윤곽 일부는 AI가 위성사진에서 추정했습니다',m,H-28*u)}
   return cv;
 }
@@ -818,7 +818,7 @@ function buildCourse(d){
   const greens=d.f.filter(f=>f.t==='green'&&f.p.length>2).map(f=>({p:f.p,c:cen(f.p)}));
   const nearG=p=>greens.reduce((b,g)=>{const k=dist(p,g.c);return k<b.d?{d:k,g}:b},{d:1e9,g:null});
   let hs=d.f.filter(f=>f.t==='hole'&&f.p.length>1).map((f,i)=>{
-    const p=f.p.slice();if(greens.length&&nearG(p[0]).d+5<nearG(p[p.length-1]).d)p.reverse();
+    const p=f.p.slice();if(!f.draft&&!f.dir&&greens.length&&nearG(p[0]).d+5<nearG(p[p.length-1]).d)p.reverse();
     const m=String(f.ref||'').match(/^([A-Za-z가-힣]*)\s*0*(\d+)/);
     return{p,i,pre:m?m[1].toUpperCase():'',n:m?+m[2]:null,par:parseInt(f.par)||0,hcp:f.handicap||''};
   });
@@ -899,7 +899,7 @@ $('clist').onclick=async e=>{
     prog(0,1,`${c.n} 데이터 불러오는 중…`);
     const d=await (await fetch(`data/c/${encodeURIComponent(c.id)}.json`,{cache:"no-cache"})).json();
     course.id=c.id;course.name=c.n;course.outline=d.o||null;
-    course.feat=d.f.filter(f=>['green','bunker','water','fairway'].includes(f.t));course.tees=d.f.filter(f=>f.t==='tee'&&f.p.length>2);course.ai=d.f.some(f=>f.ai);course.mask=!!c.mask;course.draft=!!c.draft;
+    course.feat=d.f.filter(f=>['green','bunker','water','fairway'].includes(f.t));course.tees=d.f.filter(f=>f.t==='tee'&&f.p.length>2);course.ai=d.f.some(f=>f.ai);course.mask=!!c.mask;course.draft=c.draft||0;
     course.holes=c.h?buildCourse(d):[];if(!course.holes.length)course.holes=Array.from({length:18},(_,i)=>blankHole(i+1));save();
     show(null);drawFeat();render();
     if(REVIEW){

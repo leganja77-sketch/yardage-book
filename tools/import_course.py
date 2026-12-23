@@ -41,7 +41,7 @@ def main(paths):
         if not ok:
             print(f"건너뜀: {p} — 올바른 홀이 없음")
             continue
-        clean = [{"t": "hole", "p": [[round(a, 7), round(b, 7)] for a, b in h["p"]],
+        clean = [{"t": "hole", "dir": 1, "p": [[round(a, 7), round(b, 7)] for a, b in h["p"]],  # dir: 사람이 정한 방향이라 앱이 뒤집지 않는다
                   **{k: str(h[k]) for k in ("ref", "par", "handicap") if h.get(k)}} for h in ok]
         if m.get("review"):
             secs.append(m["review"].get("secs", 0))

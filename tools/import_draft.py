@@ -2,7 +2,7 @@
 
 사용: python tools/import_draft.py <id> ...            # 등록
       python tools/import_draft.py --remove <id> ...   # 등록 취소
-등록한 골프장은 courses.json에 draft=1이 붙고, 앱 목록과 PDF에 'AI 초안'으로 표시된다.
+등록한 골프장은 courses.json에 draft=1(번호·파를 공식 자료로 확인했으면 2)이 붙고, 앱 목록과 PDF에 'AI 초안'으로 표시된다.
 사람이 검수한 파일을 tools/import_course.py로 등록하면 초안 대신 그 홀을 쓴다.
 """
 import json, os, sys
@@ -36,10 +36,12 @@ def apply_drafts(listing):
         n = sum(f["t"] == "hole" for f in d["f"])
         c.pop("draft", None)
         if c["id"] in acc and n < 9:
-            holes = rd(os.path.join(DATA, "draft", c["id"] + ".json"))["holes"]
-            d["f"] = [f for f in d["f"] if f["t"] != "hole"] + [{"t": "hole", "ref": h["ref"], "p": h["p"], "draft": 1} for h in holes]
+            src = rd(os.path.join(DATA, "draft", c["id"] + ".json"))
+            holes, ok = src["holes"], src.get("official")  # official: 번호·파·핸디캡을 공식 자료로 확인함
+            d["f"] = [f for f in d["f"] if f["t"] != "hole"] + [{"t": "hole", "ref": h["ref"], "p": h["p"], "draft": 1,
+                 **({"par": str(h["par"]), "handicap": h["handicap"]} if ok else {})} for h in holes]
             n = len(holes)
-            c["draft"] = 1
+            c["draft"] = 2 if ok else 1
         c["h"] = n
         wr(cp, d)
     listing["courses"].sort(key=lambda c: (-min(c["h"], 18), c["n"] or "힣"))
