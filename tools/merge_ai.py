@@ -38,6 +38,8 @@ def merge():
             c["ai"] = len(a["f"])
             n_ai += 1
     listing["courses"] = [c for c in listing["courses"] if (c.get("n") or "").strip()]  # 이름 없는 골프장은 목록에서 뺌
+    ex = json.load(open(os.path.join(ROOT, "tools", "exclude.json"), encoding="utf-8"))  # 스크린골프장·연습장·파크골프장 등 {id: 이름}
+    listing["courses"] = [c for c in listing["courses"] if c["id"] not in ex]
     apply_logos(listing)  # 제휴 로고(data/logo)는 데이터를 새로 만들어도 유지
     apply_drafts(listing)  # 등록한 AI 홀 초안 유지
     apply_operating(listing)  # 운영 골프장 명단(tools/operating_list.json) 밖은 회색 표시
