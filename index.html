@@ -1167,6 +1167,8 @@ function buildCourse(d){
     const c=cen(f.p);let best=null,bd=1e9;
     for(const h of holes){const k=lineDist(c,path(h));if(k<bd){bd=k;best=h}}
     if(best&&bd<(f.t==='fairway'?45:75))best.hazards.push({type:f.t,pts:f.p});
+    /* 여러 홀에 걸리는 물·벙커는 자료의 also에 다른 홀 번호를 적어 둔다 */
+    for(const l of f.also||[]){const h=holes.find(o=>o.lab===l);if(h&&h!==best)h.hazards.push({type:f.t,pts:f.p})}
   }
   return holes;
 }
