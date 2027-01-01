@@ -5,97 +5,117 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>까탈스라 야디지북</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&family=Red+Hat+Display:wght@800&display=swap">
 <style>
-.rv-ok{color:#7ee08a}.rv-skip{color:#f6b26b}
-:root{--g:#0e3b2c;--g2:#185a43;--acc:#ffd23f;--paper:#fbfaf5;--line:rgba(255,255,255,.16)}
-*{box-sizing:border-box;min-width:0}
+/* 필드캐디·홀 안내와 같은 색·글꼴·모양 (theme.css와 내용이 같다) */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5fa,#0e0f1c);--panel:light-dark(#fff,#1a1b2e);--ink:light-dark(#1d2033,#eceaf7);--mut:light-dark(#62677e,#a9abc4);--line:light-dark(#e1e4ee,#31334e);--soft:light-dark(#f2f3f9,#24263d);
+--pu:#6c4cf1;--put:light-dark(#5a3be0,#b9a8ff);--pu2:light-dark(#efeaff,#2c2550);--pk:#ff6fa8;--grad:linear-gradient(135deg,#e8508c 0%,#9a58ee 55%,#5f6df2 100%);
+--acc:light-dark(#d52e54,#ff7d98);--ok:light-dark(#0b7a43,#4fd39a);--okbg:light-dark(#e3f6ec,#123a2a);--warn:light-dark(#a35400,#ffb455);--warnbg:light-dark(#fff0dc,#45300c);
+--shadow:0 6px 24px light-dark(rgba(60,50,120,.08),rgba(0,0,0,.35));--r:22px;--font:"Noto Sans KR",system-ui,sans-serif;--numf:"Red Hat Display","Noto Sans KR",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font);overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3{line-height:1.25;margin:0}.num{font-family:var(--numf);font-weight:800;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:46px;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:8px 18px;cursor:pointer;font-weight:700;font-size:15px}
+button.go,button[aria-pressed=true]{background:var(--pu);color:#fff;border-color:transparent}button:disabled{opacity:.5;cursor:default}
+input,select,textarea{min-height:46px;border:1px solid var(--line);border-radius:14px;background:var(--soft);padding:10px 14px;width:100%;font-size:16px;color:var(--ink)}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--pu)}
+:focus-visible{outline:3px solid var(--pk);outline-offset:2px}a{color:inherit}
+.brand{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800;white-space:nowrap}.brand i{width:42px;height:42px;border-radius:13px;background:var(--grad);display:grid;place-items:center;flex:none}.brand svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 html,body{height:100%}
-body{margin:0;display:grid;grid-template-columns:370px 1fr;font:15px/1.5 'Noto Sans KR',system-ui,sans-serif;color:#fff;background:var(--g)}
-#panel{background:var(--g);overflow:auto;padding:18px 18px 40px;display:flex;flex-direction:column;gap:16px}
-#map{height:100%;background:#1d2a22}
-h1{margin:0;font-size:24px;line-height:1.1;font-weight:900;letter-spacing:-.5px}
-h1 small{display:block;font-size:13px;font-weight:400;color:#bcd6c9;margin-top:4px;letter-spacing:0}
-h2{margin:0 0 8px;font-size:13px;font-weight:500;color:#bcd6c9}
-section{border-top:1px solid var(--line);padding-top:14px}
-input,select,textarea,button{font:inherit;font-size:16px}
-input,select,textarea{width:100%;background:#fff;color:#10231b;border:0;border-radius:8px;padding:9px 11px;min-height:44px}
+body{display:grid;grid-template-columns:390px 1fr;overflow:hidden}
+#panel{background:var(--bg);overflow:auto;padding:18px 14px 40px;display:flex;flex-direction:column;gap:12px}
+#map{height:100%;background:#1d2a22;z-index:0}
+#panel h1{font-size:20px;font-weight:900;padding:0 4px}
+h1 small{display:block;font-size:14px;font-weight:400;color:var(--mut);margin-top:6px;line-height:1.5}
+h2{margin:0 0 10px;font-size:16px;font-weight:800}
+section,.card{background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
 textarea{min-height:96px;resize:vertical}
-button{cursor:pointer;border:0;border-radius:8px;min-height:44px;padding:0 12px;background:var(--g2);color:#fff}
-button:hover{filter:brightness(1.15)}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{padding:8px 14px}
+button.primary{background:var(--pu);border-color:transparent;color:#fff}
+#vDl,#pdfBtn{background:var(--grad)}
+@media(hover:hover){button:hover{border-color:var(--pu)}}
 .row{display:flex;gap:8px}.row>*{flex:1}
-.lbl2{display:block;font-size:13px;color:#bcd6c9;margin-bottom:4px}
+.lbl2{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
 #holes{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
-#holes button{min-height:38px;padding:0;font-weight:700;font-size:14px;background:rgba(255,255,255,.08)}
-#holes button.done{background:var(--g2);box-shadow:inset 0 -3px 0 var(--acc)}
-#holes button.on{background:var(--acc);color:#10231b}
+#holes button{min-height:40px;padding:0;font-family:var(--numf);border-radius:12px;background:var(--soft);border-color:transparent}
+#holes button.done{background:var(--pu2);color:var(--put)}
+#holes button.on{background:var(--pu);color:#fff}
 #tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-#tools button.on{background:var(--acc);color:#10231b;font-weight:700}
-#tools i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
-#hint{font-size:13px;color:var(--acc);min-height:20px;margin:8px 0 0}
-.big{font-size:30px;font-weight:900;line-height:1}
+#tools button{font-size:14px;text-align:left;border-radius:14px;font-weight:500}
+#tools button.on{background:var(--pu2);border-color:var(--pu);color:var(--put);font-weight:700}
+#tools i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:8px;vertical-align:-1px;border:1px solid var(--line)}
+#hint{font-size:14px;color:var(--put);min-height:20px;margin:8px 0 0}
+.big{font:800 34px/1 var(--numf);color:var(--put);white-space:nowrap}
 #items{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
-#items li{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.06);border-radius:6px;padding:2px 2px 2px 10px;font-size:14px}
-#items button{min-height:34px;background:transparent;color:#ffb3b3}
+#items li{display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:12px;padding:2px 2px 2px 12px;font-size:14px}
+#items button{min-height:36px;background:transparent;border:0;color:var(--acc)}
+#items input{min-height:36px;padding:2px 10px;font-size:14px;width:110px;flex:none;background:var(--panel)}
 #results{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
-#results button{width:100%;text-align:left;font-size:13px;line-height:1.35;padding:8px 10px;background:rgba(255,255,255,.08)}
-.primary{background:var(--acc);color:#10231b;font-weight:700}
-#out{display:none;gap:8px}#out.show{display:flex}
-#status{font-size:13px;color:#bcd6c9}
-#prog{position:fixed;inset:auto 16px 16px auto;background:#10231b;color:#fff;padding:12px 16px;border-radius:10px;display:none;box-shadow:0 6px 24px rgba(0,0,0,.4);z-index:2000}
-#prog b{display:block;height:6px;background:var(--acc);border-radius:3px;margin-top:8px;width:0;transition:width .2s}
-.pin{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font:700 12px 'Noto Sans KR',sans-serif;border:2px solid #10231b;box-shadow:0 2px 6px rgba(0,0,0,.5)}
-.pin.tee{background:#fff;color:#10231b}.pin.green{background:#e53935;color:#fff}.pin.tg{background:var(--acc);color:#10231b;width:22px;height:22px}
-.lbl{position:absolute;transform:translate(-50%,-50%);background:rgba(10,20,15,.82);color:#fff;padding:1px 7px;border-radius:4px;font:600 12px 'Noto Sans KR',sans-serif;white-space:nowrap}
-.ov{position:fixed;inset:0;z-index:1500;background:var(--g);overflow:auto;display:none}
+#results button{width:100%;text-align:left;font-size:14px;font-weight:500;line-height:1.35;border-radius:14px;background:var(--soft)}
+#out{display:none;gap:8px;flex-wrap:wrap}#out.show{display:flex}#out button{flex:1 1 140px}
+#status{font-size:14px;color:var(--mut)}#status:empty{display:none}
+#prog{position:fixed;inset:auto 16px 16px auto;background:var(--panel);color:var(--ink);padding:14px 18px;border-radius:18px;display:none;box-shadow:0 10px 40px rgba(30,20,80,.3);z-index:2000;font-weight:700;font-size:15px}
+#prog b{display:block;height:8px;background:var(--grad);border-radius:99px;margin-top:8px;width:0;transition:width .2s}
+.pin{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font:700 12px 'Noto Sans KR',sans-serif;border:2px solid #1d2033;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.pin.tee{background:#fff;color:#1d2033}.pin.green{background:#e53935;color:#fff}.pin.tg{background:#ffd23f;color:#1d2033;width:22px;height:22px}
+.lbl{position:absolute;transform:translate(-50%,-50%);background:rgba(20,18,40,.85);color:#fff;padding:1px 8px;border-radius:99px;font:600 12px 'Noto Sans KR',sans-serif;white-space:nowrap}
+.ov{position:fixed;inset:0;z-index:1500;background:var(--bg);overflow:auto;display:none}
 .ov.show{display:block}
-.wrap{max-width:720px;margin:0 auto;padding:28px 18px 60px}
-#home h1{font-size:clamp(30px,7vw,46px);color:var(--acc)}
-#home h1 small{font-size:16px;margin-top:10px}
-#cq{margin:22px 0 10px;font-size:18px;min-height:52px}
-#clist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-#clist button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:rgba(255,255,255,.07);padding:10px 14px;min-height:56px}
-#clist em{font-style:normal;font-size:12px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap;background:var(--acc);color:#10231b}
-#clist em.no{background:rgba(255,255,255,.12);color:#bcd6c9;font-weight:400}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 60px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.top a{font-size:14px;font-weight:700;color:var(--put);text-decoration:none;padding:10px 0}
+.hero{background:var(--grad);color:#fff;border-radius:28px;padding:28px 20px 20px}
+#home h1{font-size:clamp(26px,6.4vw,38px);font-weight:900;text-wrap:balance}
+#home h1 small{font-size:16px;color:#fff;margin-top:10px}
+#cq{margin:20px 0 0;font-size:18px;min-height:56px;border-radius:99px;padding:10px 22px;border:0;background:#fff;color:#1d2033}
+#cq::placeholder{color:#62677e}
+#cinfo{margin:16px 4px 10px}
+#clist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+#clist button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border-radius:18px;border-color:transparent;box-shadow:var(--shadow);padding:10px 16px;min-height:62px;font-size:16px}
+@media(hover:hover){#clist button:hover{border-color:var(--pu)}}
+#clist em{font-style:normal;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;background:var(--pu2);color:var(--put)}
+#clist em.no{background:var(--soft);color:var(--mut);font-weight:500}
+#clist em.rv-ok{background:var(--okbg);color:var(--ok)}#clist em.rv-skip{background:var(--warnbg);color:var(--warn)}
 #clist .cn{display:flex;align-items:center;gap:12px;min-width:0}
-#clist .lg{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:900;color:#fff;overflow:hidden}
+#clist .lg{flex:none;width:40px;height:40px;border-radius:14px;display:grid;place-items:center;font-size:16px;font-weight:900;color:#fff;overflow:hidden}
 #clist .lg img{width:100%;height:100%;object-fit:contain;background:#fff}
-#clist button.nl{color:#7f978b}#clist button.nl .lg{opacity:.45;filter:grayscale(1)}
-#clist em.pt{background:#fff;color:#0f3b2e;margin-left:auto}
-.note{font-size:13px;color:#bcd6c9}
-#viewer .bar{position:sticky;top:0;background:var(--g);display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;z-index:2}
-#viewer .bar button{flex:1 1 140px}
-#pages{display:flex;flex-direction:column;align-items:center;gap:14px}
-#pages img{width:100%;max-width:440px;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.35);background:#fff}
+#clist button.nl{color:var(--mut)}#clist button.nl .lg{opacity:.5;filter:grayscale(1)}
+#clist em.pt{background:var(--okbg);color:var(--ok);margin-left:auto}
+.more{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.more button{flex:1 1 240px}
+.note{font-size:14px;color:var(--mut)}
+#viewer .bar{position:sticky;top:0;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;z-index:2}
+#viewer .bar button{flex:1 1 130px}
+#pages{display:flex;flex-direction:column;align-items:center;gap:16px}
+#pages img{width:100%;max-width:440px;border-radius:12px;box-shadow:var(--shadow);background:#fff}
 #optV,#optP{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px}
-#optV label,#optP label{display:flex;gap:10px;align-items:center;min-height:44px;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.07);font-size:14px;cursor:pointer}
-#optV input,#optP input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--acc)}
-#vOpt{margin:4px 0 14px}#vOpt .row{margin-top:8px}
-#items input{min-height:34px;padding:2px 8px;font-size:14px;width:110px;flex:none}
-#vPrint{background:rgba(255,255,255,.08);border-radius:10px;padding:12px 14px;margin:0 0 14px}#vPrint ol{margin:6px 0;padding-left:20px}
-#msg{background:rgba(255,255,255,.08);border-radius:10px;padding:14px;margin:14px 0;display:none}
-@media(max-width:820px){body{grid-template-columns:1fr;grid-template-rows:52vh auto;height:auto}#map{height:52vh;grid-row:1}#panel{grid-row:2;overflow:visible}}
+#optV label,#optP label{display:flex;gap:10px;align-items:center;min-height:48px;padding:4px 14px;border-radius:14px;background:var(--soft);font-size:15px;cursor:pointer}
+.mine{grid-column:1/-1;background:var(--pu2);border-radius:14px;padding:12px 14px}.mine .row label{display:block!important;background:none!important;padding:0!important;font-size:14px!important}.mine input{width:100%!important;height:auto!important;min-height:46px!important;background:var(--panel)}.mine p{margin:8px 0 0;font-size:14px}
+#vOpt{margin:4px 0 16px}#vOpt .row{margin-top:10px}
+#vPrint{background:var(--pu2);color:var(--ink);border-radius:18px;padding:14px 16px;margin:0 0 14px}#vPrint ol{margin:6px 0;padding-left:20px}
+#msg{background:var(--warnbg);color:var(--warn);border-radius:18px;padding:14px 16px;margin:14px 0;display:none}
+@media(max-width:820px){body{grid-template-columns:1fr;grid-template-rows:52vh auto;height:auto;overflow:visible}#map{height:52vh;grid-row:1}#panel{grid-row:2;overflow:visible}}
 @media(prefers-reduced-motion:reduce){#prog b{transition:none}}
 </style>
 </head>
 <body>
 <div id="home" class="ov show"><div class="wrap">
-  <h1>까탈스라 야디지북<small>골프장을 고르면 10×15cm 야디지북 PDF가 자동으로 만들어집니다</small></h1>
-  <input id="cq" type="search" placeholder="골프장 이름 검색 (예: 우정힐스)" autocomplete="off" aria-label="골프장 이름 검색">
+  <div class="top"><span class="brand"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V4l10 4-10 4M4 21h9"/></svg></i>까탈스라 야디지북</span><a href="caddie.html">신입 캐디 교육</a></div>
+  <div class="hero"><h1>골프장을 고르면 야디지북이 나옵니다<small>10×15cm PDF로 바로 만들고, 내 비거리에 맞춰 떨어질 곳과 클럽까지 넣을 수 있습니다.</small></h1>
+  <input id="cq" type="search" placeholder="골프장 이름 검색 (예: 우정힐스)" autocomplete="off" aria-label="골프장 이름 검색"></div>
   <div id="msg"></div>
-  <ul id="clist"></ul>
   <p class="note" id="cinfo"></p>
-  <a href="caddie.html" style="display:inline-block;margin-top:10px;color:#ffd23f;font-weight:700;font-size:14px">골프장 전용 · 신입 캐디 교육 →</a>
-  <p class="note"><button id="blankHome">빈 셀프 야디지북 만들기 (직접 그리는 양식)</button></p>
-  <p class="note"><button id="resume" style="display:none;margin-bottom:8px">이전에 만들던 코스 이어서 편집</button></p>
+  <ul id="clist"></ul>
+  <div class="more"><button id="resume" style="display:none">만들던 코스 이어서 편집</button><button id="blankHome">직접 그리는 빈 야디지북</button></div>
   <p class="note" id="credit"></p>
 </div></div>
 <div id="viewer" class="ov"><div class="wrap">
   <div class="bar"><button id="vDl" class="primary">PDF 저장</button><button id="vShare">휴대폰에 공유</button><button id="vA4">A4 인쇄용 PDF</button><button id="vEdit">지도에서 수정</button><button id="vHome">다른 골프장</button></div>
   <p class="note" id="vInfo"></p>
   <div id="vPrint" class="note" hidden></div>
-  <div id="vOpt"><h2>책에 넣을 것</h2><div id="optV"></div><div class="row"><button id="vRe">이 구성으로 다시 만들기</button></div></div>
+  <div id="vOpt" class="card"><h2>책에 넣을 것</h2><div id="optV"></div><div class="row"><button id="vRe">이 구성으로 다시 만들기</button></div></div>
   <div id="pages"></div>
 </div></div>
 <aside id="panel">
@@ -367,7 +387,7 @@ $('par').onchange=e=>{course.holes[cur].par=+e.target.value;course.holes[cur].pa
 $('hcp').oninput=e=>{course.holes[cur].hcp=e.target.value;save()};
 $('notes').oninput=e=>{course.holes[cur].notes=e.target.value;save()};
 $('courseName').oninput=e=>{course.name=e.target.value;save()};
-for(const k of['unit','arcs','page','tick'])$(k).onchange=e=>{course[k]=e.target.value;save();render()};
+for(const k of['unit','arcs','page','tick'])$(k).onchange=e=>{course[k]=e.target.value;save();render();drawOpts()};
 $('holeCount').onchange=e=>{const n=+e.target.value;while(course.holes.length<n)course.holes.push(blankHole(course.holes.length+1));if(course.holes.length>n){if(course.holes.slice(n).some(h=>h.tee)&&!window.__ok){status('뒤쪽 홀에 데이터가 있어 줄이지 않았습니다. 데이터를 먼저 지우세요.');e.target.value=course.holes.length;return}course.holes.length=n}cur=Math.min(cur,n-1);save();render()};
 addEventListener('keydown',e=>{
   if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
@@ -398,7 +418,7 @@ function regFile(extra){
 }
 if(REVIEW){
   $('revBox').hidden=false;
-  document.querySelector('#home h1').firstChild.textContent='까탈스라 야디지북 · 검수 모드';
+  document.querySelector('#home h1').firstChild.textContent='검수 모드';
   setInterval(()=>{if(revStart&&!$('home').classList.contains('show')){const s=Math.round((Date.now()-revStart)/1000);$('revTime').textContent=`· ${Math.floor(s/60)}분 ${String(s%60).padStart(2,'0')}초`}},1000);
   $('revDone').onclick=()=>{
     if(draft&&!finish())return;
@@ -433,7 +453,7 @@ function status(t){$('status').textContent=t}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 
 /* ---------- yardage book rendering ---------- */
-const INK='#151a17',PAPER='#fbfaf5',FONT="'Noto Sans KR',sans-serif";
+const COVER='#3b2a8c',CACC='#ffb8d6',INK='#151a17',PAPER='#fbfaf5',FONT="'Noto Sans KR',sans-serif";
 const tileCache=new Map();
 function tileImg(z,x,y){const k=z+'/'+x+'/'+y;if(!tileCache.has(k))tileCache.set(k,new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=SRC.url(z,x,y)}));return tileCache.get(k)}
 /* 고해상도 사진이 없는 지역은 상위(저해상도) 타일의 해당 부분으로 대체 */
@@ -482,7 +502,8 @@ async function renderHole(h,W,H,total){
   const DR=course.style==='draw',LC=DR?INK:'#fff',bd=DR?'#8b968f':null,fr=course.front?frontInfo(h):null,tees=course.teeD?teeList(h):[],marks=h.marks||[];
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),u=W/1080;
   x.fillStyle=PAPER;x.fillRect(0,0,W,H);
-  const m=46*u,hh=190*u,notes=h.notes.trim();
+  const plan=course.my?myPlan(h):[],ptxt=plan.length?'내 비거리 계획(어림): '+plan.map(s=>s.last?`${num(s.d)} 남기고 ${s.c}`:`${s.c} ${num(s.d)}${s.avoid?` (${s.avoid} 피함)`:s.bad.length?` (${s.bad[0]} 주의)`:''}`).join(', ').replace(/^(\d+) 남기고 /,'$1에 '):'';
+  const m=46*u,hh=190*u,notes=[ptxt,h.notes.trim()].filter(Boolean).join('\n');
   x.font=`400 ${31*u}px ${FONT}`;
   const nLines=notes?wrap(x,notes,W-2*m-24*u).slice(0,6):[];
   const fh=notes?(96+nLines.length*44)*u:70*u;
@@ -528,6 +549,9 @@ async function renderHole(h,W,H,total){
   }
 
   const putTags=()=>{for(const[a,b,t,o]of tags)tag(x,a,b,t,u,o)};
+  /* 계획 표시는 왼쪽에 두되 그린 확대 원과 겹치면 오른쪽에 둔다 */
+  const planTag=s=>{const p=scr(s.q.p),R=p[1]<F.y+310*u&&p[0]<F.x+620*u;return[p[0]+(R?34:-34)*u,p[1],`${s.c} ${num(s.d)}  ▸ ${num(frontRem(h,s.q.p))}`,{size:24,align:R?'left':'right',bg:'#4b33c4',fg:'#fff'}]};
+  if(DR||fr)for(const s of plan)if(!s.last)tags.push(planTag(s));
   if(DR||fr){for(const t of marks){const p=scr(t.p);tags.push([p[0]+20*u,p[1],`${t.n?t.n+'  ':''}▸ ${num(frontRem(h,t.p))}`,{size:24,align:'left',bd}])}spread(tags,36*u,u)}
   if(h.greenPoly){polyPath(x,h.greenPoly.map(scr),true);x.fillStyle=DR?DZ.green.fill:'rgba(160,255,140,.18)';x.fill();x.lineWidth=3*u;x.strokeStyle=LC;x.stroke()}
   const gs=scr(h.green),ts=scr(h.tee),os=fr?scr(fr.p):gs;  /* os: 남은 거리를 재는 기준점 */
@@ -556,6 +580,8 @@ async function renderHole(h,W,H,total){
   h.targets.forEach((t,i)=>{const prev=i?h.targets[i-1]:h.tee;cum+=dist(prev,t);const p=scr(t);
     x.beginPath();x.arc(p[0],p[1],15*u,0,7);x.fillStyle='#ffd23f';x.fill();x.lineWidth=3*u;x.strokeStyle=INK;x.stroke();
     tag(x,p[0]+28*u,p[1],`${num(cum)}  ▸ ${num(holeLen(h)-cum+(fr?fr.min:0))}`,u,{size:26,align:'left',bd})});
+  for(const s of plan){if(s.last)continue;const p=scr(s.q.p);x.beginPath();x.arc(p[0],p[1],22*u,0,7);x.fillStyle='rgba(108,76,241,.28)';x.fill();x.lineWidth=5*u;x.strokeStyle='#fff';x.stroke();x.lineWidth=3*u;x.strokeStyle='#6c4cf1';x.stroke();
+    if(!DR&&!fr)tag(x,...planTag(s).slice(0,3),u,planTag(s)[3])}
   if(fr){const a=scr(fr.at(fr.min,-22)),b=scr(fr.at(fr.min,22));x.beginPath();x.moveTo(...a);x.lineTo(...b);x.lineWidth=4*u;x.strokeStyle='#e53935';x.stroke()}
   for(const t of marks){const p=scr(t.p);x.save();x.translate(p[0],p[1]);x.rotate(Math.PI/4);x.fillStyle='#ff9f43';x.fillRect(-9*u,-9*u,18*u,18*u);x.lineWidth=2.5*u;x.strokeStyle=INK;x.strokeRect(-9*u,-9*u,18*u,18*u);x.restore();
     if(!DR&&!fr)tag(x,p[0]+20*u,p[1],`${t.n?t.n+'  ':''}▸ ${num(frontRem(h,t.p))}`,u,{size:24,align:'left',bd})}
@@ -603,8 +629,9 @@ async function renderHole(h,W,H,total){
 
   /* notes / footer */
   let y=F.y+F.h+44*u;
-  if(notes){x.font=`700 ${24*u}px ${FONT}`;x.fillStyle='#5c6b62';x.fillText('공략 메모',m,y);y+=46*u;x.font=`400 ${31*u}px ${FONT}`;x.fillStyle=INK;for(const l of nLines){x.fillText(l,m,y);y+=44*u}}
-  else{x.font=`500 ${22*u}px ${FONT}`;x.fillStyle='#5c6b62';x.fillText(`${h.no} / ${total}`+(course.draft?(course.draft===2?' · AI 초안: 거리 미확인':' · AI 초안: 홀 번호·거리 미확인'):'')+(course.front?(fr?' · ▸ 와 거리 호는 그린 앞 끝까지':' · 그린 윤곽이 없어 그린 중앙까지 잰 거리'):''),m,y)}
+  const warn=(course.draft?(course.draft===2?' · AI 초안: 거리 미확인':' · AI 초안: 홀 번호·거리 미확인'):'')+(course.front?(fr?' · ▸ 와 거리 호는 그린 앞 끝까지':' · 그린 윤곽이 없어 그린 중앙까지 잰 거리'):'');
+  if(notes){x.font=`700 ${24*u}px ${FONT}`;x.fillStyle='#5c6b62';x.fillText('공략 메모',m,y);x.font=`500 ${20*u}px ${FONT}`;x.textAlign='right';x.fillText(warn.slice(3),W-m,y);x.textAlign='left';y+=46*u;x.font=`400 ${31*u}px ${FONT}`;x.fillStyle=INK;for(const l of nLines){x.fillText(l,m,y);y+=44*u}}
+  else{x.font=`500 ${22*u}px ${FONT}`;x.fillStyle='#5c6b62';x.fillText(`${h.no} / ${total}`+warn,m,y)}
   return cv;
 }
 
@@ -653,24 +680,24 @@ async function renderOverview(W,H,holes){
 }
 function renderCover(W,H,holes){
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),u=W/1080,m=70*u;
-  x.fillStyle='#0e3b2c';x.fillRect(0,0,W,H);
-  x.fillStyle='#ffd23f';x.font=`900 ${84*u}px ${FONT}`;
+  x.fillStyle=COVER;x.fillRect(0,0,W,H);
+  x.fillStyle='#fff';x.font=`900 ${84*u}px ${FONT}`;
   let y=230*u;for(const l of wrap(x,course.name||'골프 코스',W-2*m).slice(0,3)){x.fillText(l,m,y);y+=96*u}
   x.fillStyle='#fff';x.font=`500 ${38*u}px ${FONT}`;x.fillText('YARDAGE BOOK',m,y+10*u);
-  const d=new Date();x.font=`400 ${26*u}px ${FONT}`;x.fillStyle='#bcd6c9';x.fillText(`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} 제작 · 단위 ${course.unit==='yd'?'야드':'미터'}`,m,y+60*u);
+  const d=new Date();x.font=`400 ${26*u}px ${FONT}`;x.fillStyle='#d3cbf5';x.fillText(`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} 제작 · 단위 ${course.unit==='yd'?'야드':'미터'}`,m,y+60*u);if(course.my)x.fillText(`내 비거리 기준: 드라이버 ${fmt(course.dr||200)}, 7번 아이언 ${fmt(course.i7||130)}`,m,y+98*u);
   /* scorecard table */
   const top=y+150*u,cols=holes.length>9?2:1,per=Math.ceil(holes.length/cols),cw=(W-2*m-(cols-1)*40*u)/cols,rh=Math.min(64*u,(H-top-200*u)/(per+1));
   holes.forEach((h,i)=>{const c=Math.floor(i/per),r=i%per,X=m+c*(cw+40*u),Y=top+(r+1)*rh;
-    if(r===0){x.font=`500 ${22*u}px ${FONT}`;x.fillStyle='#bcd6c9';x.fillText('홀',X,top);x.fillText('파',X+cw*.35,top);x.textAlign='right';x.fillText('거리',X+cw,top);x.textAlign='left'}
+    if(r===0){x.font=`500 ${22*u}px ${FONT}`;x.fillStyle='#d3cbf5';x.fillText('홀',X,top);x.fillText('파',X+cw*.35,top);x.textAlign='right';x.fillText('거리',X+cw,top);x.textAlign='left'}
     x.fillStyle='rgba(255,255,255,.14)';x.fillRect(X,Y+rh*.28,cw,1.5*u);
-    x.font=`900 ${30*u}px ${FONT}`;x.fillStyle='#ffd23f';x.fillText(h.lab||h.no,X,Y);
+    x.font=`900 ${30*u}px ${FONT}`;x.fillStyle=CACC;x.fillText(h.lab||h.no,X,Y);
     x.font=`700 ${30*u}px ${FONT}`;x.fillStyle='#fff';x.fillText(h.par+(h.parEst?'*':''),X+cw*.35,Y);x.textAlign='right';x.fillText(fmt(holeLen(h)),X+cw,Y);x.textAlign='left'});
   const tp=holes.reduce((s,h)=>s+h.par,0),tl=holes.reduce((s,h)=>s+holeLen(h),0);
   x.font=`900 ${40*u}px ${FONT}`;x.fillStyle='#fff';x.fillText(holes.length?`PAR ${tp}  ·  ${fmt(tl)}`:'홀별 정보 준비 중',m,H-110*u);
-  x.font=`400 ${20*u}px ${FONT}`;x.fillStyle='#8fb3a3';
+  x.font=`400 ${20*u}px ${FONT}`;x.fillStyle='#b9afe6';
   if(holes.some(h=>h.parEst))x.fillText('* 파 정보가 없어 거리로 추정',m,H-160*u);
   x.fillText(CREDIT,m,H-60*u);
-  if(course.draft){x.fillStyle='#ffd23f';x.font=`700 ${24*u}px ${FONT}`;x.fillText(course.draft===2?'AI 초안 · 거리는 위성사진에서 잰 값으로 확인 전입니다':'AI 초안 · 홀 번호와 거리는 사람이 확인하지 않았습니다',m,H-195*u);x.fillStyle='#8fb3a3';x.font=`400 ${20*u}px ${FONT}`}
+  if(course.draft){x.fillStyle=CACC;x.font=`700 ${24*u}px ${FONT}`;x.fillText(course.draft===2?'AI 초안 · 거리는 위성사진에서 잰 값으로 확인 전입니다':'AI 초안 · 홀 번호와 거리는 사람이 확인하지 않았습니다',m,H-195*u);x.fillStyle='#b9afe6';x.font=`400 ${20*u}px ${FONT}`}
   if(course.ai){x.fillText('그린·벙커·워터·페어웨이 윤곽 일부는 AI가 위성사진에서 추정했습니다',m,H-28*u)}
   return cv;
 }
@@ -678,7 +705,7 @@ function renderCover(W,H,holes){
 /* ---------- 그림 지도 · 그린 확대 · 티별 거리 · 기록지 · 빈 양식 ---------- */
 const GROUND='#eef2e4';
 const DZ={fairway:{fill:'#cfe2b2',stroke:'#93b06c',thin:true},water:{fill:'#a8d2ee',stroke:'#3f86b8'},bunker:{fill:'#f4e2ac',stroke:'#a98a3c'},green:{fill:'#8ecb7c',stroke:'#151a17'},tree:{fill:'rgba(150,185,140,.45)',stroke:'#6d9164'},ob:{fill:null,stroke:'#c0392b',dash:[12,9]},cart:{fill:null,stroke:'#8a8f8c',dash:[7,6]}};
-const NEWTXT='다른티별거리카트길기준점그린확대페이지앞끝까지남은와호는윤곽이없어중앙잰폭깊이격자한칸핀위치에서왼쪽오른쪽메모경사는측량자료가표시하지않습니다직접적으세요라운드기록지날짜동반자날씨스코어티샷좌우온퍼트벌타합계전반후반첫공놓인곳과깃대를그리고굴러간길선으로이으세요미스샷원인횟수를정자표시아이언어프로치방향짧음길었음두껍거나얇음클럽선택서두름다음에고칠것한가지빈셀프골프장이름굵은작은야디지북만든사람벙커워터나무파핸디캡홀번0123456789▸·×';
+const NEWTXT='다른티별거리카트길기준점그린확대페이지앞끝까지남은와호는윤곽이없어중앙잰폭깊이격자한칸핀위치에서왼쪽오른쪽메모경사는측량자료가표시하지않습니다직접적으세요라운드기록지날짜동반자날씨스코어티샷좌우온퍼트벌타합계전반후반첫공놓인곳과깃대를그리고굴러간길선으로이으세요미스샷원인횟수를정자표시아이언어프로치방향짧음길었음두껍거나얇음클럽선택서두름다음에고칠것한가지빈셀프골프장이름굵은작은내비계획림남기고에피함주의드라버번우드유틸리티아언피칭웨도물사람만든야디지북벙커워터나무파핸디캡홀번0123456789▸·×';
 /* 그린 앞 끝: 마지막 공략 지점에서 그린으로 들어가는 방향으로 가장 앞쪽인 선 */
 function frontInfo(h){
   if(!h.greenPoly||!h.tee||!h.green)return null;
@@ -702,6 +729,34 @@ function autoTees(h){
     out.push({n:'',p:c});
   }
   return out;
+}
+/* 내 비거리 맞춤: 드라이버와 7번 아이언 거리로 나머지 클럽을 어림하고, 홀 선을 따라 떨어질 곳과 클럽을 정한다 */
+function myBag(){
+  const d=course.dr||200,i=Math.min(course.i7||130,d*.9),up=(d-i)/7;
+  return[['드라이버',d],['3번 우드',d-up*2],['5번 우드',d-up*3],['유틸리티',d-up*4],['5번 아이언',d-up*5],['6번 아이언',d-up*6],['7번 아이언',i],['8번 아이언',i*.92],['9번 아이언',i*.84],['피칭웨지',i*.76],['50도 웨지',i*.65],['56도 웨지',i*.54]].map(([k,v])=>({k,d:v}));
+}
+function polyDist(p,poly){if(inPoly(p,poly))return 0;return lineDist(p,[...poly,poly[0]])}
+/* 공이 a에 있을 때 홀 선 위에서 직선거리 d가 되는 첫 지점 */
+function landAt(h,from,d){
+  const P=path(h);let s=0,hit=null;
+  for(let i=1;i<P.length;i++){const l=dist(P[i-1],P[i]);for(let t=0;t<l;t+=3){const q=[P[i-1][0]+(P[i][0]-P[i-1][0])*t/l,P[i-1][1]+(P[i][1]-P[i-1][1])*t/l];if(s+t>from.s&&dist(from.p,q)>=d){hit={p:q,s:s+t};return hit}}s+=l}
+  return null;
+}
+const PLAN_BAD={bunker:'벙커',water:'물',ob:'OB'};
+function myPlan(h){
+  const bag=myBag(),L=holeLen(h),shots=[];let at={p:h.tee,s:0};
+  const near=p=>h.hazards.filter(z=>z.pts.length>1&&(z.type==='ob'?lineDist(p,z.pts)<8:['bunker','water'].includes(z.type)&&z.pts.length>2&&polyDist(p,z.pts)<8)).map(z=>PLAN_BAD[z.type]);
+  const pick=d=>bag.reduce((a,c)=>Math.abs(c.d-d)<Math.abs(a.d-d)?c:a);
+  for(let n=0;n<4;n++){
+    const g=dist(at.p,h.green),rest=L-at.s,cl=n?bag.slice(1):bag;
+    if(g<=cl[0].d*1.04&&rest-g<15){const c=cl.reduce((a,c)=>Math.abs(c.d-g)<Math.abs(a.d-g)?c:a);shots.push({c:c.k,d:g,last:true});return shots}
+    const ok=[];for(const c of cl.slice(0,7)){const q=landAt(h,at,c.d);if(!q||L-q.s<40)continue;ok.push({c:c.k,d:c.d,q,bad:[...new Set(near(q.p))],rest:dist(q.p,h.green)})}
+    if(!ok.length){const c=pick(g);shots.push({c:c.k,d:g,last:true});return shots}
+    const best=ok.find(o=>!o.bad.length&&o.d>=ok[0].d-45)||ok[0];
+    if(best!==ok[0])best.avoid=ok[0].bad[0];
+    shots.push(best);at=best.q;
+  }
+  return shots;
 }
 function teeList(h){
   const o=(h.tees||[]).length?h.tees:autoTees(h);
@@ -808,10 +863,10 @@ function renderMiss(W,H){
 /* ---------- 빈 셀프 야디지북 ---------- */
 function renderBlankCover(W,H,name){
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),u=W/1080,m=70*u;
-  x.fillStyle='#0e3b2c';x.fillRect(0,0,W,H);x.fillStyle='#ffd23f';x.font=`900 ${84*u}px ${FONT}`;
-  let y=250*u;if(name)for(const l of wrap(x,name,W-2*m).slice(0,3)){x.fillText(l,m,y);y+=96*u}else{x.fillRect(m,y+10*u,W-2*m,4*u);x.font=`400 ${26*u}px ${FONT}`;x.fillStyle='#bcd6c9';x.fillText('골프장 이름',m,y+52*u);y+=96*u}
+  x.fillStyle=COVER;x.fillRect(0,0,W,H);x.fillStyle='#fff';x.font=`900 ${84*u}px ${FONT}`;
+  let y=250*u;if(name)for(const l of wrap(x,name,W-2*m).slice(0,3)){x.fillText(l,m,y);y+=96*u}else{x.fillRect(m,y+10*u,W-2*m,4*u);x.font=`400 ${26*u}px ${FONT}`;x.fillStyle='#d3cbf5';x.fillText('골프장 이름',m,y+52*u);y+=96*u}
   x.fillStyle='#fff';x.font=`700 ${48*u}px ${FONT}`;x.fillText('셀프 야디지북',m,y+50*u);
-  y=H-330*u;for(const t of['코스','날짜','만든 사람']){x.font=`500 ${28*u}px ${FONT}`;x.fillStyle='#bcd6c9';x.fillText(t,m,y);x.fillStyle='rgba(255,255,255,.5)';x.fillRect(m+150*u,y+8*u,W-2*m-150*u,2*u);y+=80*u}
+  y=H-330*u;for(const t of['코스','날짜','만든 사람']){x.font=`500 ${28*u}px ${FONT}`;x.fillStyle='#d3cbf5';x.fillText(t,m,y);x.fillStyle='rgba(255,255,255,.5)';x.fillRect(m+150*u,y+8*u,W-2*m-150*u,2*u);y+=80*u}
   return cv;
 }
 function gridBox(x,X,Y,w,h,c,k,u){
@@ -872,9 +927,13 @@ async function makeBlank(name){
 }
 $('blankBtn').onclick=()=>makeBlank(course.name||'');$('blankHome').onclick=()=>makeBlank('');
 /* 책 구성 선택: 뷰어와 편집 화면에 같은 항목을 보여 준다 */
-const OPTS=[['style','그림 지도 (위성사진 대신)'],['gp','그린 확대 페이지 (격자·메모)'],['front','그린 앞 끝까지 남은 거리'],['teeD','티별 거리'],['log','라운드 기록지']];
-function drawOpts(){for(const id of['optV','optP'])$(id).innerHTML=OPTS.map(([k,t])=>`<label><input type="checkbox" data-k="${k}"${(k==='style'?course.style==='draw':course[k])?' checked':''}>${t}</label>`).join('')}
-$('optV').onchange=$('optP').onchange=e=>{const k=e.target.dataset.k;course[k]=k==='style'?(e.target.checked?'draw':'photo'):e.target.checked;save();drawOpts()};
+const OPTS=[['style','그림 지도 (위성사진 대신)'],['gp','그린 확대 페이지 (격자·메모)'],['front','그린 앞 끝까지 남은 거리'],['teeD','티별 거리'],['log','라운드 기록지'],['my','내 비거리 맞춤 (떨어질 곳과 클럽)']];
+function drawOpts(){for(const id of['optV','optP'])$(id).innerHTML=OPTS.map(([k,t])=>`<label><input type="checkbox" data-k="${k}"${(k==='style'?course.style==='draw':course[k])?' checked':''}>${t}</label>`).join('')
+  +(course.my?`<div class="mine"><div class="row"><label>드라이버 (${uName()})<input type="number" inputmode="numeric" data-n="dr" min="80" max="350" value="${num(course.dr||200)}"></label><label>7번 아이언 (${uName()})<input type="number" inputmode="numeric" data-n="i7" min="50" max="220" value="${num(course.i7||130)}"></label></div><p>평소에 실제로 나가는 거리를 넣으세요. 다른 클럽은 이 두 값으로 어림합니다.</p></div>`:'')}
+$('optV').onchange=$('optP').onchange=e=>{const{k,n}=e.target.dataset;
+  if(n){const v=toM(+e.target.value);if(n==='dr'?v>=80&&v<=330:v>=45&&v<=205)course[n]=v}
+  else course[k]=k==='style'?(e.target.checked?'draw':'photo'):e.target.checked;
+  save();drawOpts()};
 $('vRe').onclick=makePdf;drawOpts();
 $('pdfBtn').onclick=makePdf;
 const pdfName=()=>((pdfKind==='blank'?blankName:course.name)||'yardage-book').replace(/[\\/:*?"<>|]/g,'')+({turf:' 코스관리면적 리포트.pdf',blank:' 빈 셀프 야디지북.pdf'}[pdfKind]||' 야디지북.pdf');
@@ -906,7 +965,7 @@ async function makeA4(){
     const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true}),sides=a4Order(src.length),X=(210-ph)/2,Y=(297-2*pw)/2,X1=X+ph,Y1=Y+2*pw;
     sides.forEach((pair,s)=>{
       if(s)doc.addPage('a4','portrait');const front=s%2===0,slots=front?pair:[pair[1],pair[0]];  /* 뒷면은 왼쪽 쪽이 아래로 간다 */
-      slots.forEach((p,k)=>{doc.setFillColor(p?PAPER:'#0e3b2c');doc.rect(X-B,k?Y+pw:Y-B,ph+2*B,pw+B,'F')});  /* 재단이 조금 어긋나도 흰 줄이 안 보이게 */
+      slots.forEach((p,k)=>{doc.setFillColor(p?PAPER:COVER);doc.rect(X-B,k?Y+pw:Y-B,ph+2*B,pw+B,'F')});  /* 재단이 조금 어긋나도 흰 줄이 안 보이게 */
       slots.forEach((p,k)=>{const y=Y+k*pw;front?doc.addImage(src[p],'JPEG',X,y-ph,pw,ph,'p'+p,'NONE',270):doc.addImage(src[p],'JPEG',X1,y+pw-ph,pw,ph,'p'+p,'NONE',90)});
       doc.setDrawColor(0);doc.setLineWidth(.15);
       for(const y of[Y,Y1]){doc.line(X-10,y,X-4,y);doc.line(X1+4,y,X1+10,y)}
@@ -927,7 +986,7 @@ $('vA4').onclick=$('a4Btn').onclick=makeA4;
 /* ---------- course turf area report (A4) ---------- */
 const TURF_K=['green','fairway','tee','bunker','water'],TURF_KO={green:'그린',fairway:'페어웨이',tee:'티',bunker:'벙커',water:'워터'};
 const TURFC={fairway:['rgba(190,230,120,.55)','#bee678'],tee:['rgba(120,200,255,.7)','#78c8ff'],green:['rgba(88,214,141,.65)','#58d68d'],water:['rgba(70,140,235,.6)','#468ceb'],bunker:['rgba(245,222,160,.8)','#f5dea0']};
-const TDARK='#0f3b2e',TACC='#ffd23f',TSOFT='#50605a',TLINE='#d6d2c4',TBG='#faf8f2';
+const TDARK='#3b2a8c',TACC='#e9e3ff',TSOFT='#50605a',TLINE='#d6d2c4',TBG='#faf8f2';
 const n0=v=>Math.round(v).toLocaleString('ko-KR'),pyeong=v=>Math.round(v/3.3058).toLocaleString('ko-KR');
 function polyArea(r){const o=r[0],P=r.map(p=>M(p,o));let s=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];s+=a[0]*b[1]-b[0]*a[1]}return Math.abs(s)/2}
 function turfData(holes){
