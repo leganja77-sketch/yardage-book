@@ -6,7 +6,7 @@
 - 골프장·홀 데이터: `data/` — `python tools/build_data.py`로 OpenStreetMap에서 다시 받을 수 있습니다.
 - 홀 데이터가 없는 골프장은 지도에서 직접 그려서 만들 수 있습니다.
 
-데이터 출처: 홀 데이터 © OpenStreetMap contributors (ODbL), 위성사진 © Esri, Maxar, Earthstar Geographics.
+데이터 출처: 홀 데이터 © OpenStreetMap contributors (ODbL), 위성사진 © 국토지리정보원·국토교통부 브이월드(vworld.kr). 브이월드 키가 없는 개발 환경에서만 Esri 위성사진이 나오며, 그 화면은 배포하지 않습니다.
 위성사진을 인쇄물·유료 서비스로 쓰려면 별도 라이선스가 필요합니다.
 
 ## 홀 데이터가 없는 골프장 채우기

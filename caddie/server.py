@@ -9,7 +9,7 @@
     codes  : {"접속코드": ["골프장 id", ...] 또는 ["*"]}  ← 캐디에게 나눠 줄 코드
 - 봇은 교육 자료 + 앱 코스 데이터(홀별 파·거리·벙커·워터)에 있는 내용으로만 답하게 되어 있다.
 """
-import json, math, os, secrets, sys, urllib.request
+import json, math, os, re, secrets, sys, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -19,6 +19,8 @@ MANUALS = os.path.join(HERE, "manuals")
 CFG_PATH = os.path.join(HERE, "config.json")
 OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 PORT = 8790
+MAX_BODY = 200_000           # 대화 기록보다 큰 요청은 읽지 않는다
+TRY_MAX, TRY_SEC = 10, 900   # 접속 코드를 15분에 10번 넘게 틀리면 잠시 막는다
 ALLOWED = ("https://leganja77-sketch.github.io",)
 
 
@@ -38,10 +40,29 @@ def manual_ids():
 
 
 def allowed(code):
-    ids = CFG["codes"].get((code or "").strip().upper())
+    ids = CFG["codes"].get(code.strip().upper()) if isinstance(code, str) else None
     if ids is None:
         return None
     return manual_ids() if "*" in ids else [i for i in ids if i in manual_ids()]
+
+
+_bad, _lock = {}, threading.Lock()
+
+
+def blocked(ip):
+    with _lock:
+        n, t = _bad.get(ip, (0, 0))
+        if time.time() - t > TRY_SEC:
+            _bad.pop(ip, None)
+            return False
+        return n >= TRY_MAX
+
+
+def missed(ip):
+    with _lock:
+        n, t = _bad.get(ip, (0, 0))
+        now = time.time()
+        _bad[ip] = (1, now) if now - t > TRY_SEC else (n + 1, t)
 
 
 # ---------- 코스 데이터 요약 (앱 데이터에서 자동) ----------
@@ -61,7 +82,11 @@ def course_facts(cid):
     if not os.path.exists(p):
         return "코스 데이터 없음"
     d = json.load(open(p, encoding="utf-8"))
-    holes = sorted([f for f in d["f"] if f["t"] == "hole" and len(f["p"]) > 1], key=lambda h: int(h.get("ref") or 0))
+    # 27홀 이상은 번호가 '메이플1'처럼 코스 이름과 함께 온다
+    def order(h):
+        m = re.match(r"\s*(\D*)(\d*)", str(h.get("ref") or ""))
+        return (m[1], int(m[2] or 0))
+    holes = sorted([f for f in d["f"] if f["t"] == "hole" and len(f["p"]) > 1], key=order)
     if not holes:
         return "홀별 코스 데이터 없음"
     info = [{"bunker": 0, "water": 0, "green": 0.0} for _ in holes]
@@ -80,7 +105,7 @@ def course_facts(cid):
     lines = []
     for h, k in zip(holes, info):
         length = sum(math.hypot(*_m(h["p"][j + 1], h["p"][j])) for j in range(len(h["p"]) - 1))
-        lines.append(f"- {h.get('ref')}번 홀: 파{h.get('par', '?')}, 티~그린 약 {round(length)}m, 벙커 {k['bunker']}개, "
+        lines.append(f"- {str(h['ref']) + '번 홀' if h.get('ref') else '번호를 모르는 홀'}: 파{h.get('par', '?')}, 티~그린 약 {round(length)}m, 벙커 {k['bunker']}개, "
                      f"워터 {'있음(' + str(k['water']) + '곳)' if k['water'] else '없음'}, 그린 면적 약 {round(k['green'])}㎡")
     return "\n".join(lines)
 
@@ -119,7 +144,7 @@ class H(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def log_message(self, fmt, *a):
-        sys.stderr.write("[caddie] " + (fmt % a) + "\n")
+        sys.stderr.write("[caddie] " + re.sub(r"code=[^&\s]*", "code=***", fmt % a) + "\n")  # 접속 코드는 남기지 않는다
 
     def cors(self):
         o = self.headers.get("Origin", "")
@@ -155,8 +180,12 @@ class H(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b)
         elif u.path == "/api/info":
+            ip = self.client_address[0]
+            if blocked(ip):
+                return self.send_json(429, {"error": "접속 코드를 여러 번 틀렸습니다. 15분 뒤에 다시 해 주세요."})
             ids = allowed(parse_qs(u.query).get("code", [""])[0])
             if ids is None:
+                missed(ip)
                 return self.send_json(403, {"error": "접속 코드가 맞지 않습니다."})
             out = []
             for i in ids:
@@ -169,15 +198,29 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         if urlparse(self.path).path != "/api/chat":
             return self.send_json(404, {"error": "없는 주소입니다."})
+        ip = self.client_address[0]
+        if blocked(ip):
+            self.close_connection = True
+            return self.send_json(429, {"error": "접속 코드를 여러 번 틀렸습니다. 15분 뒤에 다시 해 주세요."})
         try:
-            req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            n = int(self.headers.get("Content-Length", 0))
+            if not 0 <= n <= MAX_BODY:
+                self.close_connection = True
+                return self.send_json(413, {"error": "내용이 너무 깁니다."})
+            req = json.loads(self.rfile.read(n) or b"{}")
+            if not isinstance(req, dict) or not isinstance(req.get("messages", []), list):
+                raise ValueError
         except Exception:
             return self.send_json(400, {"error": "요청 형식이 잘못되었습니다."})
         ids = allowed(req.get("code"))
         cid, mode = req.get("course"), req.get("mode", "ask")
+        if mode not in ("ask", "sim", "quiz"):
+            mode = "ask"
+        if ids is None:
+            missed(ip)
         if ids is None or cid not in ids:
             return self.send_json(403, {"error": "접속 코드가 맞지 않거나 이 골프장 자료가 없습니다."})
-        msgs = [m for m in req.get("messages", []) if m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str)][-12:]
+        msgs = [m for m in req.get("messages", []) if isinstance(m, dict) and m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str)][-12:]
         if not msgs:
             msgs = [{"role": "user", "content": "시작해 주세요."}]
         body = {"model": CFG["model"], "stream": True, "think": False, "keep_alive": "30m",
