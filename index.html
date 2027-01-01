@@ -1130,7 +1130,7 @@ function buildCourse(d){
   let hs=d.f.filter(f=>f.t==='hole'&&f.p.length>1).map((f,i)=>{
     const p=f.p.slice();if(!f.draft&&!f.dir&&greens.length&&nearG(p[0]).d+5<nearG(p[p.length-1]).d)p.reverse();
     const m=String(f.ref||'').match(/^([A-Za-z가-힣]*)\s*0*(\d+)/);
-    return{p,i,pre:m?m[1].toUpperCase():'',n:m?+m[2]:null,par:parseInt(f.par)||0,hcp:f.handicap||''};
+    return{p,i,pre:m?m[1].toUpperCase():'',n:m?+m[2]:null,par:parseInt(f.par)||0,sure:f.draft&&f.par,hcp:f.handicap||''};
   });
   const left=new Set(hs),groups=[];
   const next=(cur,cand)=>cand.sort((a,b)=>dist(cur.p[cur.p.length-1],a.p[0])-dist(cur.p[cur.p.length-1],b.p[0]))[0];
@@ -1157,7 +1157,7 @@ function buildCourse(d){
     const key=multi?(g[0].pre||String.fromCharCode(65+gi)):'';
     g.forEach((o,k)=>{
       const no=o.n??(k+1),len=o.p.slice(1).reduce((s,p,i)=>s+dist(o.p[i],p),0);
-      const gp=nearG(o.p[o.p.length-1]),good=!same&&ok(o.par,len);
+      const gp=nearG(o.p[o.p.length-1]),good=!!o.sure||(!same&&ok(o.par,len));/* sure: 초안의 파는 공식 자료에서 온 값이라 그대로 쓴다 */
       holes.push({no,lab:key+no,group:multi?key+' 코스':'',par:good?o.par:(len<235?3:len<440?4:5),parEst:!good,hcp:o.hcp,
         tee:o.p[0],green:gp.g&&gp.d<30?gp.g.c:o.p[o.p.length-1],targets:keyPoints(o.p),
         greenPoly:gp.g&&gp.d<45?gp.g.p:null,hazards:[],notes:''});
