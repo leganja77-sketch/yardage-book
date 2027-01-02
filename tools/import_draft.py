@@ -40,6 +40,7 @@ def apply_drafts(listing):
             holes, ok = src["holes"], src.get("official")  # official: 번호·파·핸디캡을 공식 자료로 확인함
             d["f"] = [f for f in d["f"] if f["t"] != "hole"] + [{"t": "hole", "ref": h.get("lab") or h["ref"], "p": h["p"], "draft": 1,
                  **({"par": str(h["par"]), "handicap": h["handicap"]} if ok else {})} for h in holes]
+            d["f"] += [{**x, "draft": 1} for x in src.get("extra", [])]  # AI가 놓쳐 사진을 보고 그려 넣은 워터·벙커 등
             n = len(holes)
             c["draft"] = 2 if ok else 1
         c["h"] = n
