@@ -67,6 +67,11 @@ button.primary{background:var(--pu);border-color:transparent;color:#fff}
 .wrap{max-width:760px;margin:0 auto;padding:18px 16px 60px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
 .top a{font-size:max(10px,calc(14px - var(--fd,0px)));font-weight:700;color:var(--put);text-decoration:none;padding:10px 0}
+/* 첫 화면 소개 영상: 소리 없이 한 번만 재생하고, 단추로 멈추거나 다시 본다 */
+#intro{margin:0 0 14px}#intro .vb{border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);background:#0e3b2c;aspect-ratio:16/9}
+#intro video{display:block;width:100%;height:100%}
+#intro figcaption{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 4px 0}
+#intro button{flex:none;min-height:44px;padding:6px 16px;font-size:max(10px,calc(14px - var(--fd,0px)))}
 .hero{background:var(--grad);color:#fff;border-radius:28px;padding:28px 20px 20px}
 #home h1{font-size:calc(clamp(26px,6.4vw,38px) - 2*var(--fd,0px));font-weight:900;text-wrap:balance}
 #home h1 small{font-size:max(10px,calc(16px - var(--fd,0px)));color:#fff;margin-top:10px}
@@ -112,6 +117,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <body>
 <div id="home" class="ov show"><div class="wrap">
   <div class="top"><span class="brand"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V4l10 4-10 4M4 21h9"/></svg></i>까탈스라 야디지북</span><a href="caddie.html">신입 캐디 교육</a></div>
+  <figure id="intro"><div class="vb"><video id="introV" muted playsinline preload="metadata" poster="data/media/intro-10s.jpg" src="data/media/intro-10s.mp4" aria-label="까탈스라 야디지북 10초 소개 영상. 코스 지도, 홀별 공략 거리, 그린 앞뒤 거리, PDF 저장과 인쇄를 보여 줍니다. 소리 없음"></video></div>
+  <figcaption class="note">홀별 야디지북은 일부 골프장부터 제공합니다.<button id="introB" type="button">영상 재생</button></figcaption></figure>
+  <script>(()=>{const v=document.getElementById('introV'),b=document.getElementById('introB'),t=()=>{b.textContent=!v.paused&&!v.ended?'멈춤':v.ended?'다시 보기':'영상 재생'};
+    for(const e of['play','pause','ended'])v.addEventListener(e,t);b.onclick=()=>{if(v.paused||v.ended)v.play().catch(()=>{});else v.pause()};
+    if(!matchMedia('(prefers-reduced-motion:reduce)').matches)v.play().catch(()=>{})})()</script>
   <div class="hero"><h1>골프장을 고르면 야디지북이 나옵니다<small>10×15cm PDF로 바로 만들고, 내 비거리에 맞춰 떨어질 곳과 클럽까지 넣을 수 있습니다.</small></h1>
   <input id="cq" type="search" placeholder="골프장 이름 검색 (예: 우정힐스)" autocomplete="off" aria-label="골프장 이름 검색"></div>
   <div id="msg"></div>
