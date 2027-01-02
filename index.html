@@ -88,6 +88,8 @@ button.primary{background:var(--pu);border-color:transparent;color:#fff}
 .note{font-size:max(10px,calc(14px - var(--fd,0px)));color:var(--mut)}
 #viewer .bar{position:sticky;top:0;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;z-index:2}
 #viewer .bar button{flex:1 1 130px}
+/* 휴대폰: 버튼 세 줄이 화면을 가리지 않게 한 줄로 두고 옆으로 민다 */
+@media(max-width:760px){#viewer .bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:8px 0}#viewer .bar::-webkit-scrollbar{display:none}#viewer .bar button{flex:0 0 auto;white-space:nowrap;padding:8px 14px}}
 #pages{display:flex;flex-direction:column;align-items:center;gap:16px}
 #pages img{width:100%;max-width:440px;border-radius:12px;box-shadow:var(--shadow);background:#fff}
 #optV,#optP{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px}
