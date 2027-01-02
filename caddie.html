@@ -102,10 +102,10 @@ const store=(k,v)=>v===undefined?localStorage.getItem('caddie-'+k):localStorage.
 const sameOrigin=location.port==='8790';
 $('srv').value=sameOrigin?location.origin:(store('srv')||'http://127.0.0.1:8790');
 $('code').value=store('code')||'';
-const HINT={ask:'로컬 룰, 홀별 공략·그린 경사, 응대 매뉴얼을 물어보세요. 교육 자료에 없는 내용은 없다고 답합니다.',
-  sim:'봇이 손님 역할을 합니다. 캐디처럼 답하면 평가와 모범 답안을 알려주고 다음 상황을 냅니다.',
-  quiz:'교육 자료에서 문제를 하나씩 냅니다. 답하면 채점하고 점수를 알려줍니다.'};
-const CHIPS=['OB가 나면 손님께 어떻게 안내하나요?','3번 홀 그린 경사 알려줘','VIP 첫 인사는 어떻게 해요?','11번 홀 공략은?','그린 빠르기 물어보면?'];
+const HINT={ask:'로컬 룰, 홀별 공략·그린 경사, 응대 매뉴얼을 물어보세요. 답은 자료에 적힌 글 그대로 보여 주고, 자료에 없는 내용은 없다고 답합니다.',
+  sim:'손님 상황을 냅니다. 캐디처럼 답하면 교육 자료와 맞는지 평가하고, 자료에 적힌 글을 보여 준 뒤 다음 상황을 냅니다. 평가는 AI가 하므로 틀릴 수 있습니다.',
+  quiz:'교육 자료와 앱 지도에서 문제를 하나씩 냅니다. 보기를 누르면 채점하고 점수를 알려줍니다.'};
+const CHIPS=['그린 빠르기 어때?','1번 홀 파와 거리 알려줘'];  // 서버가 예시를 주지 않을 때만
 let srv='',code='',courses=[],mode='ask',hist=[],busy=false;
 
 function err(t){$('err').textContent=t||''}
@@ -120,7 +120,8 @@ async function connect(){
     courses=d.courses;store('srv',srv);store('code',code);
     $('course').innerHTML=courses.map(c=>`<option value="${c.id}">${c.n.replace(/[<&]/g,'')}</option>`).join('');
     if(courses.some(c=>c.id===store('course')))$('course').value=store('course');
-    $('connect').style.display='none';$('app').style.display='flex';setMode('ask');
+    const on=d.modes||['ask','sim','quiz'];document.querySelectorAll('.tabs button').forEach(b=>b.hidden=!on.includes(b.dataset.m));
+    $('connect').style.display='none';$('app').style.display='flex';setMode(on[0]);
   }catch(e){err(location.protocol==='https:'&&!/^https:|\/\/(127\.0\.0\.1|localhost)/.test(srv)
       ?'이 화면(https)에서는 휴대폰 서버 주소에 연결할 수 없습니다. 서버 주소를 브라우저 주소창에 직접 입력해 접속하세요.'
       :'연결하지 못했습니다: '+(e.message||e)+' · 서버가 켜져 있는지 확인하세요.')}
@@ -130,12 +131,13 @@ $('go').onclick=connect;
 $('code').onkeydown=e=>{if(e.key==='Enter')connect()};
 
 function bubble(cls,text){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;$('log').appendChild(d);$('log').scrollTop=1e9;return d}
+function setChips(list){$('chips').replaceChildren(...list.map(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;return b}))}
 function setMode(m){
   mode=m;hist=[];$('log').innerHTML='';
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
   $('hint').textContent=HINT[m];
   const c=courses.find(c=>c.id===$('course').value);$('ex').style.display=c&&c.example?'block':'none';
-  $('chips').innerHTML=m==='ask'?CHIPS.map(t=>`<button type="button">${t}</button>`).join(''):'';
+  setChips(m==='ask'?(c&&c.chips&&c.chips.length?c.chips:CHIPS):[]);
   $('q').placeholder=m==='ask'?'질문을 입력하세요':m==='sim'?'캐디로서 손님께 답하세요':'답을 입력하세요';
   if(m!=='ask')ask(null);
 }
@@ -148,6 +150,7 @@ $('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventD
 
 const clean=t=>t.replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#{1,6}\s*/gm,'').replace(/^\s*-{3,}\s*$/gm,'').replace(/\n{3,}/g,'\n\n');
 async function ask(text){
+  if(mode==='quiz')setChips([]);
   if(text){hist.push({role:'user',content:text});bubble('me',text)}
   busy=true;$('send').disabled=true;
   const out=bubble('bot wait','생각하는 중…');let acc='';
@@ -159,6 +162,8 @@ async function ask(text){
     for(;;){const {value,done}=await rd.read();if(done)break;acc+=dec.decode(value,{stream:true});out.classList.remove('wait');out.textContent=clean(acc);$('log').scrollTop=1e9}
     if(!acc.trim())throw new Error('빈 답변');
     hist.push({role:'assistant',content:acc});
+    if(mode==='quiz')setChips([...acc.split('【문제】').pop().matchAll(/^([가나다라])\. /gm)].map(x=>x[1]));
+    if(mode!=='ask')$('log').scrollTop=out.offsetTop-$('log').offsetTop;  // 채점·평가의 첫 줄부터 보이게
   }catch(e){out.classList.remove('wait');out.textContent='답을 받지 못했습니다: '+(e.message||e);if(text)hist.pop()}
   finally{busy=false;$('send').disabled=false}
 }
