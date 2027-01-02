@@ -91,7 +91,11 @@ button.primary{background:var(--pu);border-color:transparent;color:#fff}
 /* 휴대폰: 버튼 세 줄이 화면을 가리지 않게 한 줄로 두고 옆으로 민다 */
 @media(max-width:760px){#viewer .bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:8px 0}#viewer .bar::-webkit-scrollbar{display:none}#viewer .bar button{flex:0 0 auto;white-space:nowrap;padding:8px 14px}}
 #pages{display:flex;flex-direction:column;align-items:center;gap:16px}
-#pages img{width:100%;max-width:440px;border-radius:12px;box-shadow:var(--shadow);background:#fff}
+#pages .pg{all:unset;box-sizing:border-box;display:block;width:100%;max-width:440px;cursor:zoom-in}#pages .pg:focus-visible{outline:3px solid var(--pk);outline-offset:2px}
+#pages.a4{display:grid;grid-template-columns:1fr 1fr;max-width:900px;margin:0 auto;gap:16px 12px;align-items:start}#pages.a4 figure{margin:0}#pages.a4 figcaption{font-size:max(10px,calc(13px - var(--fd,0px)));color:var(--mut);margin-top:6px}#pages.a4 figcaption b{color:var(--ink);display:block}#pages.a4 img{border-radius:4px;border:1px solid var(--line)}
+#vPrint p{margin:4px 0 10px}#vPrint .row{flex-wrap:wrap}#vPrint .row button{flex:0 1 auto}#vPrint summary{cursor:pointer;padding:12px 0 4px;font-weight:700}#vStale{color:var(--ink);font-weight:700;margin:10px 0 0}
+#zoom{border:0;padding:0;background:#111;color:#fff;width:100vw;height:100dvh;max-width:none;max-height:none}#zoom[open]{display:flex;flex-direction:column}#zoom img{flex:1;min-height:0;width:100%;object-fit:contain}#zoom .row{align-items:center;padding:10px 12px;justify-content:center}#zoom .row>*{flex:0 0 auto}#zoom .row span{min-width:9em;text-align:center}#zoom button{background:#333;color:#fff;border-color:transparent}
+#pages img{display:block;width:100%;max-width:440px;border-radius:12px;box-shadow:var(--shadow);background:#fff}
 #optV,#optP{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px}
 #optV label,#optP label{display:flex;gap:10px;align-items:center;min-height:48px;padding:4px 14px;border-radius:14px;background:var(--soft);font-size:max(10px,calc(15px - var(--fd,0px)));cursor:pointer}
 .mine{grid-column:1/-1;background:var(--pu2);border-radius:14px;padding:12px 14px}.mine .row label{display:block!important;background:none!important;padding:0!important;font-size:max(10px,calc(14px - var(--fd,0px)))!important}.mine input{width:100%!important;height:auto!important;min-height:46px!important;background:var(--panel)}.mine p{margin:8px 0 0;font-size:max(10px,calc(14px - var(--fd,0px)))}
@@ -117,13 +121,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <p class="note" id="credit"></p>
 </div></div>
 <div id="viewer" class="ov"><div class="wrap">
-  <div class="bar"><button id="vDl" class="primary">PDF 저장</button><button id="vShare">휴대폰에 공유</button><button id="vA4">A4 인쇄용 PDF</button><button id="vEdit">지도에서 수정</button><button id="vHome">다른 골프장</button></div>
+  <div class="bar"><button id="vDl" class="primary">PDF 저장</button><button id="vShare">휴대폰에 공유</button><button id="vA4" aria-pressed="false">A4 미리 보기</button><button id="vEdit">지도에서 수정</button><button id="vHome">다른 골프장</button></div>
   <p class="note" id="vInfo"></p>
   <p class="note" id="vWarn" role="alert" hidden></p>
   <div id="vPrint" class="note" hidden></div>
-  <div id="vOpt" class="card"><h2>책에 넣을 것</h2><div id="optV"></div><div class="row"><button id="vRe">이 구성으로 다시 만들기</button></div></div>
+  <div id="vOpt" class="card"><h2>책에 넣을 것</h2><div id="optV"></div><p class="note" id="vStale" role="status" hidden>고른 구성이 아래 그림에 아직 들어가지 않았습니다. 미리 보기를 누르면 새로 그립니다.</p><div class="row"><button id="vRe">이 구성으로 미리 보기</button></div></div>
   <div id="pages"></div>
 </div></div>
+<dialog id="zoom" aria-label="크게 보기"><img id="zImg" alt=""><div class="row"><button type="button" id="zPrev" aria-label="이전">‹</button><span id="zCap" aria-live="polite"></span><button type="button" id="zNext" aria-label="다음">›</button><button type="button" id="zClose">닫기</button></div></dialog>
 <aside id="panel">
   <h1>까탈스라 야디지북<small>지도에서 홀을 고치거나 직접 그린 뒤 PDF로 만드세요</small></h1>
   <button id="goHome">← 골프장 다시 선택</button>
@@ -197,7 +202,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <button id="pdfBtn" class="primary" style="width:100%">야디지북 PDF 만들기</button>
     <button id="turfBtn" style="width:100%;margin-top:8px">코스 관리 면적 리포트 (A4 PDF)</button>
     <button id="blankBtn" style="width:100%;margin-top:8px">빈 셀프 야디지북 (직접 그리는 양식)</button>
-    <div id="out" style="margin-top:8px"><button id="dlBtn">PDF 저장</button><button id="shareBtn">휴대폰에 공유</button><button id="a4Btn">A4 인쇄용</button></div>
+    <div id="out" style="margin-top:8px"><button id="dlBtn">PDF 저장</button><button id="shareBtn">휴대폰에 공유</button><button id="a4Btn">A4 미리 보기</button></div>
     <p id="status"></p>
     <div class="row"><button id="saveJson">코스 데이터 저장</button><button id="loadBtn">불러오기</button></div>
     <button id="exportReg" style="width:100%;margin-top:8px">서비스 등록용 홀 파일 내보내기</button>
@@ -914,7 +919,7 @@ async function makePdf(){
 }
 async function buildPdf(steps,P,kind,info,text){
   const[W,H]=P.px,[mw,mh]=P.mm;
-  $('pdfBtn').disabled=$('blankBtn').disabled=$('blankHome').disabled=$('vRe').disabled=true;$('out').classList.remove('show');status('');
+  $('pdfBtn').disabled=$('blankBtn').disabled=$('blankHome').disabled=$('vRe').disabled=true;$('out').classList.remove('show');status('');const key=optKey();
   tileAsk=tileMiss=0;for(const[k,v]of tileCache)v.then(im=>im||tileCache.delete(k));  /* 못 받은 사진은 다시 받아 본다 */
   try{
     const allText=text+'공략메모홀파거리야드미터제작단위골프코스GREEN원깊이추정정보없어'+NEWTXT;
@@ -929,7 +934,7 @@ async function buildPdf(steps,P,kind,info,text){
     $('out').classList.add('show');
     info+=` · ${pages.length}쪽 · ${(pdfBlob.size/1048576).toFixed(1)}MB`;
     const miss=tileMiss?`위성사진 ${tileAsk}칸 중 ${tileMiss}칸을 받지 못해 빈 곳이 있습니다. 인터넷을 확인하고 다시 만들거나, 그림 지도를 골라 주세요.`:'';
-    status(miss||'완료: '+info);showViewer(info,miss);return true;
+    status(miss||'완료: '+info);builtKey=key;showViewer(info,miss);return true;
   }catch(err){console.error(err);status('PDF를 만들지 못했습니다: '+(err&&err.message||err));return false}
   finally{prog(0,0);$('pdfBtn').disabled=$('blankBtn').disabled=$('blankHome').disabled=$('vRe').disabled=false}
 }
@@ -948,7 +953,7 @@ function drawOpts(){for(const id of['optV','optP'])$(id).innerHTML=OPTS.map(([k,
 $('optV').onchange=$('optP').onchange=e=>{const{k,n}=e.target.dataset;
   if(n){const v=toM(+e.target.value);if(n==='dr'?v>=80&&v<=330:v>=45&&v<=205)course[n]=v}
   else course[k]=k==='style'?(e.target.checked?'draw':'photo'):e.target.checked;
-  save();drawOpts()};
+  save();drawOpts();drawStale()};
 $('vRe').onclick=makePdf;drawOpts();
 $('pdfBtn').onclick=makePdf;
 const pdfName=()=>((pdfKind==='blank'?blankName:course.name)||'yardage-book').replace(/[\\/:*?"<>|]/g,'')+({turf:' 코스관리면적 리포트.pdf',blank:' 빈 셀프 야디지북.pdf'}[pdfKind]||' 야디지북.pdf');
@@ -966,36 +971,78 @@ $('shareBtn').onclick=$('vShare').onclick=sharePdf;
    A4 세로에서 90도 돌려 놓아 프린터 기본값인 '긴 쪽 넘김'으로 앞뒤가 맞는다. 앞면과 뒷면은 서로 반대로 돌린다. */
 function a4Order(n){const o=[];for(let i=0;i<n/2;i+=2)o.push([n-1-i,i],[i+1,n-2-i]);return o}  /* 면마다 [왼쪽, 오른쪽] 쪽 번호(0부터) */
 function renderMemo(W,H){const{cv,x,u,m}=pageBase(W,H);x.fillStyle=INK;x.font=`700 ${34*u}px ${FONT}`;x.fillText('메모',m,90*u);x.fillRect(m,112*u,W-2*m,4*u);rules(x,m,W-m,190*u,Math.floor((H-230*u)/(70*u))+1,70*u,u);return cv}
-function a4Label(t){const cv=document.createElement('canvas');cv.width=1500;cv.height=60;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1500,60);x.fillStyle='#5c6b62';x.textAlign='center';x.font=`500 34px ${FONT}`;x.fillText(t,750,42);return cv.toDataURL('image/png')}
+function a4Label(t){const cv=document.createElement('canvas');cv.width=1500;cv.height=60;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1500,60);x.fillStyle='#5c6b62';x.textAlign='center';x.font=`500 34px ${FONT}`;x.fillText(t,750,42);return cv}
+/* 배치는 한 곳에서만 정하고 PDF와 화면 미리 보기에 똑같이 그린다. 단위는 mm */
+function a4Side(pen,s,sides,pw,ph){
+  const B=3,X=(210-ph)/2,Y=(297-2*pw)/2,X1=X+ph,Y1=Y+2*pw,front=s%2===0,slots=front?sides[s]:[sides[s][1],sides[s][0]];  /* 뒷면은 왼쪽 쪽이 아래로 간다 */
+  slots.forEach((p,k)=>pen.rect(p?PAPER:COVER,X-B,k?Y+pw:Y-B,ph+2*B,pw+B));  /* 재단이 조금 어긋나도 흰 줄이 안 보이게 */
+  slots.forEach((p,k)=>pen.page(p,X,Y+k*pw,front));
+  for(const y of[Y,Y1]){pen.line(X-10,y,X-4,y);pen.line(X1+4,y,X1+10,y)}
+  for(const x of[X,X1]){pen.line(x,Y-10,x,Y-4);pen.line(x,Y1+4,x,Y1+10)}
+  for(const x of[X-10,X1+4])pen.line(x,Y+pw,x+6,Y+pw,true);
+  pen.label(`${(s>>1)+1}/${sides.length/2}번째 종이 ${front?'앞면':'뒷면'} · 실제 크기 100% · 양면 긴 쪽 넘김`,42.5,14,125,5);
+}
+function pdfPen(doc,src,pw,ph){doc.setDrawColor(0);doc.setLineWidth(.15);return{
+  rect(c,x,y,w,h){doc.setFillColor(c);doc.rect(x,y,w,h,'F')},
+  page(p,x,y,front){front?doc.addImage(src[p],'JPEG',x,y-ph,pw,ph,'p'+p,'NONE',270):doc.addImage(src[p],'JPEG',x+ph,y+pw-ph,pw,ph,'p'+p,'NONE',90)},
+  line(a,b,c,d,dash){doc.setLineDashPattern(dash?[1,1]:[],0);doc.line(a,b,c,d)},
+  label(t,x,y,w,h){doc.addImage(a4Label(t).toDataURL('image/png'),'PNG',x,y,w,h)}}}
+function cvPen(x,ims,pw,ph){return{
+  rect(c,a,b,w,h){x.fillStyle=c;x.fillRect(a,b,w,h)},
+  page(p,a,b,front){x.save();x.translate(a+ph/2,b+pw/2);x.rotate(front?Math.PI/2:-Math.PI/2);x.drawImage(ims[p],-pw/2,-ph/2,pw,ph);x.restore()},
+  line(a,b,c,d,dash){x.lineWidth=.3;x.strokeStyle='#000';x.setLineDash(dash?[1,1]:[]);x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()},
+  label(t,a,b,w,h){x.drawImage(a4Label(t),a,b,w,h)}}}
+const loadImg=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error('쪽 그림을 읽지 못했습니다'));i.src=u});
+let a4=null;  /* 지금 책의 A4 인쇄본: {url, blob, name, views, sides} */
+function dropA4(){if(a4)URL.revokeObjectURL(a4.url);a4=null}
 async function makeA4(){
   if(!pages.length||!pdfBlob||pdfKind==='turf')return;
-  const B=3,src=[...pages],name=pdfName().replace(/\.pdf$/,' A4 인쇄용.pdf');
+  if(a4){showA4();return}
+  const made=pages,src=[...pages],name=pdfName().replace(/\.pdf$/,' A4 인쇄용.pdf');
   $('vA4').disabled=$('a4Btn').disabled=true;
   try{
-    prog(0,1,'A4 인쇄용으로 배치하는 중…');
+    prog(0,1,'A4 앞뒤 면 배치하는 중…');
     await Promise.all([500,700].map(w=>document.fonts.load(`${w} 30px 'Noto Sans KR'`,'메모번째종이앞면뒷실제크기양긴쪽넘김0123456789/%·')));
-    const size=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok([i.naturalWidth,i.naturalHeight]);i.onerror=no;i.src=src[0]});
-    const mm=Object.values(PAGES).find(p=>p.px[0]===size[0]&&p.px[1]===size[1])||PAGES.yb,[pw,ph]=mm.mm;
+    const first=await loadImg(src[0]),size=[first.naturalWidth,first.naturalHeight],[pw,ph]=(Object.values(PAGES).find(p=>p.px[0]===size[0]&&p.px[1]===size[1])||PAGES.yb).mm,real=src.length;
     if(src.length%4){const memo=renderMemo(...size).toDataURL('image/jpeg',.88);while(src.length%4)src.push(memo)}
-    const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true}),sides=a4Order(src.length),X=(210-ph)/2,Y=(297-2*pw)/2,X1=X+ph,Y1=Y+2*pw;
-    sides.forEach((pair,s)=>{
-      if(s)doc.addPage('a4','portrait');const front=s%2===0,slots=front?pair:[pair[1],pair[0]];  /* 뒷면은 왼쪽 쪽이 아래로 간다 */
-      slots.forEach((p,k)=>{doc.setFillColor(p?PAPER:COVER);doc.rect(X-B,k?Y+pw:Y-B,ph+2*B,pw+B,'F')});  /* 재단이 조금 어긋나도 흰 줄이 안 보이게 */
-      slots.forEach((p,k)=>{const y=Y+k*pw;front?doc.addImage(src[p],'JPEG',X,y-ph,pw,ph,'p'+p,'NONE',270):doc.addImage(src[p],'JPEG',X1,y+pw-ph,pw,ph,'p'+p,'NONE',90)});
-      doc.setDrawColor(0);doc.setLineWidth(.15);
-      for(const y of[Y,Y1]){doc.line(X-10,y,X-4,y);doc.line(X1+4,y,X1+10,y)}
-      for(const x of[X,X1]){doc.line(x,Y-10,x,Y-4);doc.line(x,Y1+4,x,Y1+10)}
-      doc.setLineDashPattern([1,1],0);for(const x of[X-10,X1+4])doc.line(x,Y+pw,x+6,Y+pw);doc.setLineDashPattern([],0);
-      doc.addImage(a4Label(`${(s>>1)+1}/${sides.length/2}번째 종이 ${front?'앞면':'뒷면'} · 실제 크기 100% · 양면 긴 쪽 넘김`),'PNG',42.5,14,125,5);
-    });
-    download(doc.output('blob'),name);
-    const n=sides.length/2;
-    status(`A4 인쇄용 PDF 저장: A4 ${n}장`);
-    $('vPrint').hidden=false;$('vPrint').innerHTML=`<b>A4 ${n}장으로 만드는 방법</b><ol><li>인쇄 창에서 <b>양면, 긴 쪽 넘김, 실제 크기(100%)</b>를 고릅니다. 먼저 첫 장만 뽑아 앞뒤를 확인하세요.</li><li>실선 표시를 따라 바깥쪽을 자릅니다.</li><li>1번째 종이가 맨 바깥에 오게 겹치고, 점선 표시에서 반으로 접어 가운데를 묶습니다.</li></ol>${n>10?'종이가 두꺼워 접기 어려우면':'낱장으로 묶으려면'} 겹친 채로 점선을 자르세요. 표지가 없는 묶음을 통째로 뒤집어 표지 묶음 뒤에 놓고 왼쪽을 묶으면 순서가 맞습니다.`;
+    const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true}),pen=pdfPen(doc,src,pw,ph),sides=a4Order(src.length),views=[],K=4;
+    for(let s=0;s<sides.length;s++){
+      prog(s,sides.length,`A4 앞뒤 면 배치하는 중… (${s+1}/${sides.length})`);
+      if(s)doc.addPage('a4','portrait');a4Side(pen,s,sides,pw,ph);
+      const ims={};for(const p of sides[s])ims[p]=await loadImg(src[p]);
+      const cv=document.createElement('canvas');cv.width=210*K;cv.height=297*K;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.scale(K,K);
+      a4Side(cvPen(x,ims,pw,ph),s,sides,pw,ph);views.push(cv.toDataURL('image/jpeg',.85));
+    }
+    if(made!==pages)return;  /* 그 사이 다른 책을 만들었다 */
+    const blob=doc.output('blob');a4={blob,url:URL.createObjectURL(blob),name,views,sides,real};showA4();
   }catch(err){console.error(err);const t='A4 인쇄용 PDF를 만들지 못했습니다: '+(err&&err.message||err);status(t);$('vPrint').hidden=false;$('vPrint').textContent=t}
-  finally{prog(0,0);$('vA4').disabled=$('a4Btn').disabled=false}
+  finally{prog(0,0);$('a4Btn').disabled=false;drawStale()}
 }
-$('vA4').onclick=$('a4Btn').onclick=makeA4;
+const pgBtn=(u,t)=>`<button type="button" class="pg" aria-label="${t} 크게 보기"><img src="${u}" alt="${t}" loading="lazy"></button>`;
+function showPages(){
+  $('vPrint').hidden=true;$('vA4').setAttribute('aria-pressed','false');$('pages').className='';
+  $('pages').innerHTML=pages.map((u,i)=>pgBtn(u,i||pdfKind==='turf'?(i+1)+'쪽':'표지')).join('');
+}
+function showA4(){
+  const n=a4.sides.length/2,nm=p=>p>=a4.real?'메모':p?`${p+1}쪽`:'표지';
+  show('viewer');$('vA4').setAttribute('aria-pressed','true');$('pages').className='a4';
+  $('pages').innerHTML=a4.views.map((u,s)=>{const t=`${(s>>1)+1}번째 종이 ${s%2?'뒷면':'앞면'}`;return`<figure>${pgBtn(u,t)}<figcaption><b>${t}</b> ${a4.sides[s].map(nm).join(' · ')}</figcaption></figure>`}).join('');
+  $('vPrint').hidden=false;$('vPrint').innerHTML=`<b>A4 ${n}장에 이렇게 인쇄됩니다</b><p>한 면에 두 쪽이 옆으로 누워 있는 것이 맞습니다. 그림을 누르면 크게 볼 수 있습니다.</p><div class="row"><button type="button" id="a4Save" class="primary">A4 PDF 저장</button><button type="button" id="a4Open">새 탭에서 열어 인쇄</button><button type="button" id="a4Back">한 쪽씩 보기</button></div><details><summary>인쇄하고 묶는 방법</summary><ol><li>인쇄 창에서 <b>양면, 긴 쪽 넘김, 실제 크기(100%)</b>를 고릅니다. 먼저 첫 장만 뽑아 앞뒤를 확인하세요.</li><li>실선 표시를 따라 바깥쪽을 자릅니다.</li><li>1번째 종이가 맨 바깥에 오게 겹치고, 점선 표시에서 반으로 접어 가운데를 묶습니다.</li></ol>${n>10?'종이가 두꺼워 접기 어려우면':'낱장으로 묶으려면'} 겹친 채로 점선을 자르세요. 표지가 없는 묶음을 통째로 뒤집어 표지 묶음 뒤에 놓고 왼쪽을 묶으면 순서가 맞습니다.</details>`;
+  $('a4Save').onclick=()=>{download(a4.blob,a4.name);status(`A4 인쇄용 PDF 저장: A4 ${n}장`)};
+  $('a4Open').onclick=()=>{if(!window.open(a4.url,'_blank'))download(a4.blob,a4.name)};
+  $('a4Back').onclick=showPages;drawStale();$('viewer').scrollTop=0;
+}
+$('vA4').onclick=()=>$('pages').className==='a4'?showPages():makeA4();$('a4Btn').onclick=makeA4;
+/* 그림을 눌러 크게 보기 */
+let zi=0;const zImgs=()=>[...$('pages').querySelectorAll('img')];
+function zoomTo(i){const a=zImgs();if(!a[i])return;zi=i;$('zImg').src=a[i].src;$('zImg').alt=a[i].alt;$('zCap').textContent=`${a[i].alt} (${i+1}/${a.length})`;$('zPrev').disabled=!i;$('zNext').disabled=i===a.length-1}
+$('pages').onclick=e=>{const b=e.target.closest('.pg');if(!b)return;zoomTo(zImgs().indexOf(b.firstChild));$('zoom').showModal()};
+$('zPrev').onclick=()=>zoomTo(zi-1);$('zNext').onclick=()=>zoomTo(zi+1);$('zClose').onclick=()=>$('zoom').close();
+$('zoom').onclick=e=>{if(e.target===$('zoom'))$('zoom').close()};
+$('zoom').onkeydown=e=>{if(e.key==='ArrowLeft')zoomTo(zi-1);else if(e.key==='ArrowRight')zoomTo(zi+1)};
+/* 고른 구성이 지금 보이는 책과 다르면 먼저 다시 만들어 보게 한다 */
+let builtKey='';const optKey=()=>JSON.stringify([course.style==='draw',...['gp','front','teeD','log','my'].map(k=>!!course[k]),course.my?[num(course.dr||200),num(course.i7||130)]:0]);
+function drawStale(){const s=pdfKind==='yb'&&pages.length>0&&builtKey!==optKey();$('vStale').hidden=!s;$('pages').style.opacity=s?.4:'';$('vRe').classList.toggle('primary',s);for(const id of['vDl','vShare','vA4','a4Save','a4Open'])if($(id))$(id).disabled=s}
 
 
 /* ---------- course turf area report (A4) ---------- */
@@ -1093,8 +1140,7 @@ $('turfBtn').onclick=makeTurf;
 function show(id){for(const o of['home','viewer'])$(o).classList.toggle('show',o===id);if(!id)setTimeout(()=>map.invalidateSize(),50)}
 function showViewer(info,miss){
   $('vWarn').hidden=!miss&&!course.fromEdit&&!course.lost||pdfKind==='blank'||pdfKind==='turf';$('vWarn').textContent='';if(!$('vWarn').hidden){const t=[miss,course.lost?`지도 자료의 홀 ${course.lost}개는 번호를 이을 수 없어 뺐습니다.`:'',course.fromEdit?`이 기기에 저장된 내 수정본(${course.fromEdit})으로 만들었습니다.`:''].filter(Boolean).join(' ');$('vWarn').append(t+' ');if(course.fromEdit){const b=document.createElement('button');b.type='button';b.textContent='처음 자료로 되돌리기';b.onclick=()=>{try{localStorage.removeItem(EDIT+course.id)}catch(e){}course.dirty=false;openCourse(course.id)};$('vWarn').append(b)}}
-  $('vInfo').textContent=[pdfKind==='blank'?blankName:course.name,info].filter(Boolean).join(' · ');$('vOpt').hidden=pdfKind!=='yb';$('vA4').hidden=$('a4Btn').hidden=pdfKind==='turf';$('vPrint').hidden=true;drawOpts();
-  $('pages').innerHTML=pages.map((u,i)=>`<img src="${u}" alt="${i||pdfKind==='turf'?(i+1)+'쪽':'표지'}" loading="lazy">`).join('');
+  $('vInfo').textContent=[pdfKind==='blank'?blankName:course.name,info].filter(Boolean).join(' · ');$('vOpt').hidden=pdfKind!=='yb';$('vA4').hidden=$('a4Btn').hidden=pdfKind==='turf';dropA4();drawOpts();drawStale();showPages();
   show('viewer');$('viewer').scrollTop=0;
 }
 $('vEdit').onclick=()=>{show(null);fitHole()};
